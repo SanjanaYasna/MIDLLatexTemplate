@@ -4,7 +4,7 @@
 % jmlr, amsmath, amssymb, natbib, graphicx, url, algorithm2e
 % ifoddpage, relsize and probably more
 % make sure they are installed with your latex distribution
-
+\usepackage{placeins}
 \usepackage{mwe} % to get dummy images
 \jmlrvolume{-- Under Review}
 \jmlryear{2027}
@@ -141,13 +141,12 @@ Similarly, to disentangle the disease representation from the skin representatio
 The total loss formulation as detailed below.  \\
 $\mathcal{L}_{\mathrm{total}} = \mathcal{L}_{\mathrm{reconstruction}} + \mathcal{L}_{\mathrm{dis}} + \mathcal{L}_{\mathrm{pig}} + \mathcal{L}_{\mathrm{residual}} + \mathcal{L}_{\mathrm{tone}}$ \\
 
-\TEXTBF{DEFINE RECON AND TONE AND RESIDUAL, other things are defined }
+\textbf{DEFINE RECON AND TONE  LOSS, other things are defined earlier}
 
 
 \section{Results}
 \subsection{Disease Removal Generation Metrics}
 
-\textbf{TODO SEE IF YOU CAN DO WHOLE IMAGE INPAINTING (BRING CGDDI TOO)}
 MFSNet \cite{kim_diffusion-based_2025} and Simple LaMA \cite{suvorov_resolution-robust_2022}. 
 
 Edge map F1  \cite{martin_learning_2004} and Gradient-Magnitude Similarity Deviation \cite{xue_gradient_nodate} to be a bit more robust to color.
@@ -185,7 +184,7 @@ INSERT IMAGE OF COMPARISON OF DISEASE REMOVAL RESULTS BETWEEN TWO MODELS
 MFSNET LOOK SECTOIN Latent space interpolation-based image generation -> fine-tune on that 
 problem: cgDDI kandinsky fails utterly , note as why we exclude it. (we tried a variety of prompts)
 
-
+\FloatBarrier
 \subsection{Pigmentation and Texture Swaps for GVHD Augmentation}
 
 % Requires \usepackage{booktabs}
@@ -223,10 +222,9 @@ SCCI
 Metrics: LIPIS/texture preservation, pigmentation swap RGB error, CIELAB space degree difference\\
 PQD, DPM, EOM but by disease class (choose least common ones) 
 
+\FloatBarrier
 \subsection{DIRECTLY COMPARE SCCI  VS OURS PIGMENTATION SWAP)} 
 GIVE EXAMPLES OF SOME OF AUGMENTATIONS \\
-
-
 
 \begin{figure}[htbp]
  % Caption and label go in the first argument and the figure contents
