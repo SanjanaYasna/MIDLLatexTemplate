@@ -1,0 +1,273 @@
+\documentclass{midl} % Include author names
+\usepackage{booktabs}
+% The following packages will be automatically loaded:
+% jmlr, amsmath, amssymb, natbib, graphicx, url, algorithm2e
+% ifoddpage, relsize and probably more
+% make sure they are installed with your latex distribution
+
+\usepackage{mwe} % to get dummy images
+\jmlrvolume{-- Under Review}
+\jmlryear{2027}
+\jmlrworkshop{Full Paper -- MIDL 2027 submission}
+\editors{Under Review for MIDL 2027}
+
+\title[Short Title]{Patient-preserving synthesis in dermatology with disentangled latent factors}
+\midlauthor{
+\Name{Sanjana Yasna} \orcid{0009-0007-2899-9660} \Email{sanjana.yasna@vanderbilt.edu}\\
+\Name{Yimeng Dou} \orcid{https://orcid.org/0000-0003-2202-6263} \Email{yimeng.dou@vanderbilt.edu}\\
+\Name{Eric Tkaczyk} \orcid{0000-0002-2850-4740} \Email{eric.tkaczyk@vumc.org}\\
+\Name{Bennett Landman} \orcid{0000-0001-5733-2127} \Email{bennett.landman@vanderbilt.edu}
+}
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This is a great paper and it has a concise abstract.
+\end{abstract}
+
+\begin{keywords}
+PURPOSE: \\
+PESRSONALIZE IMAGE SYNTHESIS -> FOR ONCE, DISEAE REMOVAL THAT PRESERVES CREASES AND SKIN IDENTITY \\
+ADDITIONALLY, CAN AUGMENT TRAINING SETS TO IMAGINE DISEASE ON VERY DIFFERNET IDENTITIES ALTOGETHER -> IMPROVE MODEL PERFORMANCE 
+
+\end{keywords}
+
+\section{Introduction}
+A fundamental limitation of dermatological AI is that skin generation may not preserve patient-specific skin appearance, or visual patterns that vary with genetics and body site. Healthy skin synthesis models "inpaint" identified lesions with surrounding skin \cite{narges_controllable_2026} or edit disease via diffusion that conforms to an overall learned prior \cite{moutselos_zero-shot_2026}, which doesn’t explicitly preserve the overall patient-specific skin appearance. Skin color disentanglement (or separation of representations) has been done to show lesions across skin tones \cite{yang_automated_2027}. Pathology disentanglement from healthy anatomy in MRI enables synthesizing disease-free scans with pathology removed \cite{xia_pseudo-healthy_2020}. Combining the two ideas, I propose a model that disentangles skin from disease-related change to enable healthy skin synthesis and skin tone modification that preserves patient-specific skin. \\
+Chronic Graft-Versus-Host Disease (cGVHD) is the leading cause of late non-relapse mortality after allogeneic stem cell transplantation [4]. Body surface area (BSA) of active epidural disease determines treatment response [4], yet clinician estimates of BSA differ by over 20\% [4]. Photographs of a patient's unaffected skin improve dermatologist agreement [5], but healthy references of patient skin are rarely available, motivating reliable healthy-skin synthesis. cGVHD segmentation models perform worse on darker skin [4], motivating learning representations to bolster model performance.
+
+\section{Related Work}
+Models to discuss:
+cgDDI -> why do we not like it?
+FairDITA -> 
+Automated disentangling of lesions  -> we borrow their technique of randomized decolorazation for texture disentanglement, but the idea of disentanglement by compression and having a pigmentation vector is helpful 
+
+Mention HACA3 inductive bias for disentanglement 
+Xia et-al is helpful way of thinking of 
+
+
+\section{Our Framework and Data} 
+\subsection{BioSkin-generated Disease}
+\textbf{NOTE: MAYBE ADD SOME TEXTURE ARTIFACT LAYER (MAKE UP SCALINESS FOR EXAMPLE} \\
+
+For "ground truth" healthy counterparts 
+
+Uszing CL ideas from HACA3: (disease to healthy skin representations, pigmentation CL to encourage capturing healthier skin tones (although issue remains with tone regulation for healthy genrations) 
+
+
+\subsection{Model Architecture}
+
+The network uses three encoders to learn three representations:  a skin map ($T$) meant to capture high-frequency texture details, a produces a pigmentation vector ($P$), and a disease map ($Dis$) capturing disease-related changes relative to the baseline. Together, the texture and pigmentation representations are passed to a decoder ($D$), which uses Feature-wise Linear Modulation (FiLM) conditioning from $P$ to reconstruct an approximation of healthy skin, $B = D(T,P)$. Afterwards, the disease representation $Dis$ is used to further condition the decoder through FiLM, producing an RGB residual that is added to the baseline to reconstruct the original input patch.
+
+Prior to the patch being passed into the skin encoder, it undergoes randomized decolorization motivated by the approach in \cite{yang_automated_2027}, where a monotonic pixel-wise transformation maps $[0,1]^3 \rightarrow [0,1]$. For each training image, non-negative channel weights are sampled from a symmetric Dirichlet distribution and used to form a random convex projection of the RGB channels. The resulting single-channel image is then subjected to random perturbations to reduce intensity cues while preserving spatial organization. This discourages the texture encoder from relying on chromatic and intensity cues when constructing the spatial skin representation. Instead, the skin encoder receives a monochromatic image input, which encourages the separation of texture information from the color-related information contained in the pigmentation vector. Skin color and appearance are encoded by a 32-dimensional pigmentation vector, which is disentangled from disease-related appearance via \eqref{eq:pig_contrastive}. Together, the pigmentation and skin representations reconstruct the approximate healthy baseline $B$, which is supervised by L1 and LPIPS reconstruction losses on healthy patches and by reconstruction loss on healthy pixels outside the lesion region, when applicable.
+
+\subsubsection{Disease Residual}
+The disease representation is an effectively smaller feature map, being $32 \times 32 \times 2$ versus the texture representation being $64 \times 64 \times 2$. The disease representation is disentangled from healthy appearance via \eqref{eq:dis_contrastive}, while the disease map is supervised by a loss consisting of a mix of Dice and binary cross entropy with logits. After the decoder outputs the baseline healthy skin from the texture and pigmentation representations, the disease representation $Dis$ conditions the decoder features through FiLM to produce the remaining lesion-related appearance needed to reconstruct the original image. This disease-related change is represented as an RGB residual, computed using a sigmoid-activated spatial gate and a tanh-bounded RGB change:
+
+\begin{equation}
+M = \sigma(G), \qquad \Delta = \tanh(R),
+\end{equation}
+
+\begin{equation}
+\hat{X} = \operatorname{clip}
+\left(D(T,P) + M(T,P,Dis) \odot \Delta(T,P,Dis), 0, 1\right),
+\end{equation}
+
+where $D(T,P)=B$ is the approximate healthy baseline reconstruction, $G$ is the predicted gate logit, $R$ is the predicted RGB residual before activation, and $M$ controls where the disease-related changes are applied. Both $M$ and $\Delta$ are predicted from decoder features conditioned on the disease representation $Dis$.
+
+\textbf{DEFINE LOSS FOR RESIDUAL HERE}
+
+\subsubsection{Disease Dropout and Texture Consistency}
+
+Although the texture encoder receives a decolorized input, disease-related texture and structural changes may still be present. To reduce reliance on these features, we introduce random disease dropout during training and a texture consistency (TCons) loss. With a small probability ($p<0.2$), disease dropout replaces regions of the encoded texture map corresponding to annotated disease with the mean of the surrounding texture features and additive Gaussian noise. The disease mask is first downsampled to the resolution of the texture map using adaptive max pooling. This encourages the decoder to reconstruct the baseline healthy image without directly relying on texture features from the affected regions.
+Additionally, TCons encourages the texture encoder to produce similar representations when the appearance of the disease is perturbed. Specifically, we generate a second view by randomly modifying the disease's color relative to the surrounding skin, while leaving pixels outside the disease unchanged. Both views undergo randomized decolorization before being passed through the texture encoder. Given the resulting texture maps $T_1$ and $T_2$, the loss is defined as
+
+\begin{equation}
+\mathcal{L}_{\mathrm{TCons}} =
+\frac{1}{B}\sum_{i=1}^{B}
+\frac{
+\|T_1^{(i)}-T_2^{(i)}\|_2^2
+}{
+\|T_1^{(i)}\|_2^2+
+\|T_2^{(i)}\|_2^2+\epsilon
+},
+\label{eq:tcons}
+\end{equation}
+
+where $B$ is the batch size and $\epsilon=10^{-6}$. This loss encourages the texture representation to remain stable under the applied perturbations, reducing its sensitivity to changes in image appearance in lesion areas and from capturing disease-related color and other artefacts. 
+
+
+\subsubsection{Contrastive Learning}
+
+In order to encourage the pigmentation vector to be disentangled from disease-related coloration and to capture patient-specific pigmentation associated with healthy skin, we use a supervised contrastive loss. The set of valid anchors is $i \in I \equiv \{1,\ldots,N\}$, with $A(i) \equiv I \setminus \{i\}$. This encourages the pigmentation vector to capture similar skin tone characteristics associated with healthy patches, regardless of the disease status of the input patch.
+
+\begin{equation}
+\mathcal{L}_{\mathrm{pig}}
+=
+-\sum_{i\in\mathcal{I}}
+\log
+\frac{
+\exp\left(\mathbf{p}_i^\top \mathbf{p}_p / \tau\right)
+}{
+\sum_{a\in\mathcal{A}(i)}
+\exp\left(\mathbf{p}_i^\top \mathbf{p}_a / \tau\right)
+},
+\label{eq:pig_contrastive}
+\end{equation}
+
+\noindent Here, $\mathbf{p}_i$ is the pigmentation encoding of input image $i$, $\mathbf{p}_p$ is the encoding of a healthy patch from the same patient and body part, and $\mathbf{p}_a$ is a different-patient sample with a minimum ITA difference of 45 degrees. $\tau$ is the temperature parameter.
+
+Similarly, to disentangle the disease representation from the skin representation, we use a disease contrastive loss to pull pooled disease representations with similar disease coverage together while separating them from disease representations extracted from healthy skin.
+
+\begin{equation}
+\mathcal{L}_{\mathrm{dis}}
+=
+-\sum_{i\in\mathcal{I}}
+\log
+\frac{
+\exp\left(\mathbf{d}_i^\top \mathbf{d}_p / \tau\right)
+}{
+\sum_{a\in\mathcal{A}(i)}
+\exp\left(\mathbf{d}_i^\top \mathbf{d}_a / \tau\right)
+},
+\label{eq:dis_contrastive}
+\end{equation}
+
+\noindent $\mathbf{d}_i$ is the disease encoding of diseased input image $i$, $\mathbf{d}_p$ is the encoding of a diseased patch with coverage within 20\% of the input, and $\mathbf{d}_a$ is the encoding of a healthy patch. $\tau$ is the temperature parameter.
+
+
+\subsubsection{Overall Loss Formulation}
+The total loss formulation as detailed below.  \\
+$\mathcal{L}_{\mathrm{total}} = \mathcal{L}_{\mathrm{reconstruction}} + \mathcal{L}_{\mathrm{dis}} + \mathcal{L}_{\mathrm{pig}} + \mathcal{L}_{\mathrm{residual}} + \mathcal{L}_{\mathrm{tone}}$ \\
+
+\TEXTBF{DEFINE RECON AND TONE AND RESIDUAL, other things are defined }
+
+
+\section{Results}
+\subsection{Disease Removal Generation Metrics}
+
+\textbf{TODO SEE IF YOU CAN DO WHOLE IMAGE INPAINTING (BRING CGDDI TOO)}
+MFSNet \cite{kim_diffusion-based_2025} and Simple LaMA \cite{suvorov_resolution-robust_2022}. 
+
+Edge map F1  \cite{martin_learning_2004} and Gradient-Magnitude Similarity Deviation \cite{xue_gradient_nodate} to be a bit more robust to color.
+
+\begin{table}[htbp]
+\floatconts
+  {tab:removal}%
+  {\caption{Disease removal on the BioSkin synthetic disease dataset consisting of  562 paired references.}}%
+  {%
+  \small
+  \setlength{\tabcolsep}{5pt}%
+  \begin{tabular}{@{}lrrrr@{}}
+  \toprule
+  & \textbf{Ours} & \textbf{\shortstack{LaMa Single\\ Patch}} & \textbf{\shortstack{LaMa Whole\\ Image}} & \textbf{\shortstack{cgDDI Whole\\ Image}} \\
+  \midrule
+  \multicolumn{5}{@{}l}{\itshape Inside the lesion}\\
+  LPIPS $\downarrow$ & 0.2740 & 0.2849 & \textbf{0.2454} & 0.4956 \\
+  $L_1$ $\downarrow$ & 0.0441 & 0.0445 & \textbf{0.0324} & 0.0889 \\
+  Gram $\downarrow$ & 0.2949 & 0.1744 & \textbf{0.1452} & 0.3098 \\
+  GMSD $\downarrow$ & \textbf{0.0703} & 0.0952 & 0.0888 & 0.1297 \\
+  Mod.\ Hausdorff $\downarrow$ & 2.493 & 0.6228 & \textbf{0.5555} & 2.545 \\
+  \addlinespace
+  \multicolumn{5}{@{}l}{\itshape Whole image}\\
+  LPIPS $\downarrow$ & 0.2083 & 0.1912 & \textbf{0.1593} & 0.4323 \\
+  $L_1$ $\downarrow$ & 0.0403 & 0.0290 & \textbf{0.0196} & 0.0710 \\
+  Gram $\downarrow$ & 0.2712 & 0.1098 & \textbf{0.0873} & 0.2745 \\
+  GMSD $\downarrow$ & \textbf{0.0579} & 0.0785 & 0.0730 & 0.1179 \\
+  Mod.\ Hausdorff (outside) $\downarrow$ & 0.1722 & 0.0300 & \textbf{0.0294} & 0.3750 \\
+  \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+INSERT IMAGE OF COMPARISON OF DISEASE REMOVAL RESULTS BETWEEN TWO MODELS
+MFSNET LOOK SECTOIN Latent space interpolation-based image generation -> fine-tune on that 
+problem: cgDDI kandinsky fails utterly , note as why we exclude it. (we tried a variety of prompts)
+
+
+\subsection{Pigmentation and Texture Swaps for GVHD Augmentation}
+
+% Requires \usepackage{booktabs}
+\begin{table}[htbp]
+\centering
+\caption{Disease segmentation and disease classification performance with 20\% train set augmentation vs baseline performance without augmentation. 
+Classification AUROC is stratified by ITA-estimated Fitzpatrick
+skin type (FST), with ITA$>$26 corresponding to I-III, and  ITA$<$=26 to IV-VI.}
+\label{tab:segmentation_skin_tone}
+\setlength{\tabcolsep}{8pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{\textbf{Segmentation}}
+& \multicolumn{2}{c}{\textbf{Classification AUROC}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Method}
+& \textbf{Patch Dice}
+& \textbf{Patient Dice}
+& \textbf{FST I--III}
+& \textbf{FST IV--VI} \\
+\midrule
+Baseline
+& 0.8797 & 0.8815 & 0.8562 & 0.7500 \\
+SCCI
+& 0.8861 & 0.8849 & 0.8030 & 0.7327 \\
+\textbf{Ours}
+& \textbf{0.8911} & \textbf{0.8892}
+& \textbf{0.8767} & \textbf{0.7895} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{FACTOR ANALYSIS OF OUR SWAPS }
+Metrics: LIPIS/texture preservation, pigmentation swap RGB error, CIELAB space degree difference\\
+PQD, DPM, EOM but by disease class (choose least common ones) 
+
+\subsection{DIRECTLY COMPARE SCCI  VS OURS PIGMENTATION SWAP)} 
+GIVE EXAMPLES OF SOME OF AUGMENTATIONS \\
+
+
+
+\begin{figure}[htbp]
+ % Caption and label go in the first argument and the figure contents
+ % go in the second argument
+\floatconts
+  {fig:example}
+  {\caption{Example Image}}
+  {\includegraphics[width=0.5\linewidth]{example-image}}
+\end{figure}
+
+
+\section{Conclusions}
+INCLUDE LIMITATOINS ( numerous, BIoskin not perfect)
+
+
+USAGE:
+- DERM EDUCATION -> DARKER SKIN
+- MODEL TRANING AUGMENTATION (RARE DISEASE? SHOW HOW IT LOOKS LIKE IN A VERY DIFFERENT IDENTITY) 
+
+\clearpage  % Acknowledgements, references, and appendix do not count toward the page limit (if any)
+% Acknowledgments---Will not appear in anonymized version
+\midlacknowledgments{We thank a bunch of people.}
+
+
+
+\bibliography{midl-samplebibliography}
+
+
+\appendix
+
+
+
+\section{Proof of Theorem 1}
+
+This is a boring technical proof of
+\begin{equation}\label{eq:example}
+\cos^2\theta + \sin^2\theta \equiv 1.
+\end{equation}
+
+\section{Proof of Theorem 2}
+
+This is a complete version of a proof sketched in the main text.
+
+\end{document}

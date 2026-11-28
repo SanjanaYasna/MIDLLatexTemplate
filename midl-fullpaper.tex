@@ -11,49 +11,13 @@
 \jmlrworkshop{Full Paper -- MIDL 2027 submission}
 \editors{Under Review for MIDL 2027}
 
-\title[Short Title]{Full Title of Article}
-
- % Use \Name{Author Name} to specify the name.
- % If the surname contains spaces, enclose the surname
- % in braces, e.g. \Name{John {Smith Jones}} similarly
- % if the name has a "von" part, e.g \Name{Jane {de Winter}}.
- % If the first letter in the forenames is a diacritic
- % enclose the diacritic in braces, e.g. \Name{{\'E}louise Smith}
-
- % Two authors with the same address
- % \midlauthor{\Name{Author Name1} \Email{abc@sample.edu}\and
- %  \Name{Author Name2} \Email{xyz@sample.edu}\\
- %  \addr Address}
-
- % Three or more authors with the same address:
- % \midlauthor{\Name{Author Name1} \Email{an1@sample.edu}\\
- %  \Name{Author Name2} \Email{an2@sample.edu}\\
- %  \Name{Author Name3} \Email{an3@sample.edu}\\
- %  \addr Address}
-
-
-% Authors with different addresses:
-% \midlauthor{\Name{Author Name1} \Email{abc@sample.edu}\\
-% \addr Address 1
-% \AND
-% \Name{Author Name2} \Email{xyz@sample.edu}\\
-% \addr Address 2
-% }
-
-%\footnotetext[1]{Contributed equally}
-
-% More complicate cases, e.g. with dual affiliations and joint authorship
-\midlauthor{\Name{Author Name1\midljointauthortext{Contributed equally}\nametag{$^{1,2}$}} \orcid{1111-2222-3333-4444} \Email{abc@sample.edu}\\
-\addr $^{1}$ Address 1 \\
-\addr $^{2}$ Address 2 \AND
-\Name{Author Name2\midlotherjointauthor\nametag{$^{1}$}} \Email{xyz@sample.edu}\\
-\Name{Author Name3\nametag{$^{2}$}} \Email{alphabeta@example.edu}\\
-\Name{Author Name4\midljointauthortext{Contributed equally}\nametag{$^{3}$}} \Email{uvw@foo.ac.uk}\\
-\addr $^{3}$ Address 3 \AND
-\Name{Author Name5\midlotherjointauthor\nametag{$^{4}$}} \Email{fgh@bar.com}\\
-\addr $^{4}$ Address 4
+\title[Short Title]{Patient-preserving synthesis in dermatology with disentangled latent factors}
+\midlauthor{
+\Name{Sanjana Yasna} \orcid{0009-0007-2899-9660} \Email{sanjana.yasna@vanderbilt.edu}\\
+\Namee{Yimeng Dou} \orcid{https://orcid.org/0000-0003-2202-6263} \Email{yimeng.dou@vanderbilt.edu}\\
+\Name{Eric Tkaczyk} \orcid{0000-0002-2850-4740} \Email{eric.tkaczyk@vumc.org}\\
+\Name{Bennett Landman} \orcid{0000-0001-5733-2127} \Email{bennett.landman@vanderbilt.edu}
 }
-
 \begin{document}
 
 \maketitle
@@ -63,12 +27,19 @@ This is a great paper and it has a concise abstract.
 \end{abstract}
 
 \begin{keywords}
-List of keywords, comma separated.
+PURPOSE: \\
+PESRSONALIZE IMAGE SYNTHESIS -> FOR ONCE, DISEAE REMOVAL THAT PRESERVES CREASES AND SKIN IDENTITY \\
+ADDITIONALLY, CAN AUGMENT TRAINING SETS TO IMAGINE DISEASE ON VERY DIFFERNET IDENTITIES ALTOGETHER -> IMPROVE MODEL PERFORMANCE 
+
 \end{keywords}
 
 \section{Introduction}
-A fundamental limitation of dermatological AI is that skin generation may not preserve patient-specific skin appearance, or visual patterns that vary with genetics and body site. Healthy skin synthesis models "inpaint" identified lesions with surrounding skin \cite{narges_controllable_2026} or edit disease via diffusion that conforms to an overall learned prior \cite{moutselos_zero-shot_2026}, which doesn’t explicitly preserve the overall patient-specific skin appearance. Skin color disentanglement (or separation of representations) has been done to show lesions across skin tones \cite{yang_automated_2027}. Pathology disentanglement from healthy anatomy in MRI enables synthesizing disease-free scans with pathology removed \cite{xia_pseudo-healthy_2020}. Combining the two ideas, I propose a model that disentangles skin from disease-related change to enable healthy skin synthesis and skin tone modification that preserves patient-specific skin. \\
-Chronic Graft-Versus-Host Disease (cGVHD) is the leading cause of late non-relapse mortality after allogeneic stem cell transplantation [4]. Body surface area (BSA) of active epidural disease determines treatment response [4], yet clinician estimates of BSA differ by over 20\% [4]. Photographs of a patient's unaffected skin improve dermatologist agreement [5], but healthy references of patient skin are rarely available, motivating reliable healthy-skin synthesis. cGVHD segmentation models perform worse on darker skin [4], motivating learning representations to bolster model performance.
+A fundamental limitation of dermatological AI is that skin generation may not preserve patient-specific skin appearance. Disease severity assessment can depend on not only diagnosis, but also progression assessment, such as measuring the amount of cutenou erythema which is essential for evaluating inflammatory conditions such as psoriasis, acne, and atopic dermatitis \cite{frew_erythema_2021}. There are known issues with inter-rater agreement on erythema coverage. For example, in chronic Graft-Versus-Host Disease (cGVHD), the leading cause of late non-relapse mortality after allogeneic stem cell transplantation \cite{mcneil_improving_2025}, the body surface area (BSA) of active epidural disease determines treatment response, yet clinician estimates of BSA differ by over 20\%  \cite{mcneil_improving_2025}.  Photographs of a patient's unaffected skin improve dermatologist agreement [5], but healthy references of patient skin are rarely available, motivating reliable healthy-skin synthesis. 
+
+Synthesizing healthy skin is 
+
+Healthy skin synthesis models "inpaint" identified lesions with surrounding skin \cite{narges_controllable_2026} or edit disease via diffusion that conforms to an overall learned prior \cite{moutselos_zero-shot_2026}, which doesn’t explicitly preserve patient-specific skin appearances underlying disease. Skin color disentanglement (or separation of representations) has been done to show lesions across skin tones \cite{yang_automated_2027}. Pathology disentanglement from healthy anatomy in MRI enables synthesizing disease-free scans with pathology removed \cite{xia_pseudo-healthy_2020}. Combining the two ideas, I propose a model that disentangles skin from disease-related change to enable healthy skin synthesis and skin tone modification that preserves patient-specific skin. \\
+cGVHD segmentation models perform worse on darker skin [4], motivating learning representations to bolster model performance.
 
 \section{Related Work}
 Models to discuss:
@@ -82,6 +53,8 @@ Xia et-al is helpful way of thinking of
 
 \section{Our Framework and Data} 
 \subsection{BioSkin-generated Disease}
+\textbf{NOTE: MAYBE ADD SOME TEXTURE ARTIFACT LAYER (MAKE UP SCALINESS FOR EXAMPLE} \\
+
 For "ground truth" healthy counterparts 
 
 Uszing CL ideas from HACA3: (disease to healthy skin representations, pigmentation CL to encourage capturing healthier skin tones (although issue remains with tone regulation for healthy genrations) 
@@ -98,7 +71,7 @@ Afterwards, the disease encoder's representation adds an RGB residual to the bas
 
 \subsubsection{Contrastive Learning}
 In order to encourage the pigemntation vector to be disentangled from disease-related coloration and to encourage it to capture patient-specific pigmentation that relates to healthy skin,  we use a supervised contrastive loss as detailed below. The set of valid anchors is $i \in I \equiv {1...N}$ and $A(i) \equiv I \setminus {i}$. This encourages the pigmentation vector to capture similar skin tone characteristics associated with healthy patches regardless of the disease status of the input patch. \\
-\begin{equation}[pig]
+\begin{equation}
 \mathcal{L}_{\mathrm{pig}}
 =
 -\sum_{i\in\mathcal{I}}
@@ -150,52 +123,63 @@ skin. \\
 
 
 \subsubsection{Overall Loss Formulation}
+The total loss formulation as detailed below.  \\
+$\mathcal{L}_{\mathrm{total}} = \mathcal{L}_{\mathrm{reconstruction}} + \mathcal{L}_{\mathrm{dis}} + \mathcal{L}_{\mathrm{pig}} + \mathcal{L}_{\mathrm{residual}} + \mathcal{L}_{\mathrm{tone}}$ \\
+
 
 
 \section{Results}
 \subsection{Disease Removal Generation Metrics}
 
+\textbf{TODO SEE IF YOU CAN DO WHOLE IMAGE INPAINTING (BRING CGDDI TOO)}
+MFSNet \cite{kim_diffusion-based_2025} and Simple LaMA \cite{suvorov_resolution-robust_2022}. 
 
+Edge map F1  \cite{martin_learning_2004} and Gradient-Magnitude Similarity Deviation \cite{xue_gradient_nodate} to be a bit more robust to color.
 
 \begin{table}[htbp]
- % The first argument is the label.
- % The caption goes in the second argument, and the table contents
- % go in the third argument.
 \floatconts
-  {tab:example}%
-  {\caption{BioSkin dataset disease removal comparison}}%
-  {\begin{tabular}{ll}
-  \bfseries Metric & \bfseries Our Model \bfseries cgDDI \\
-  LPIPS inside lesion & 0.12345\\
-  L1 inside Lesion & 0.67890\\
-  Gram-Matrix inside Lesion & 0.54321\\
-  LPIPS entire image & 0.09876 \\
-  L1 entire image & 0.67890\\
-  Gram-Matrix entire image & 0.54321\\
-  DICE on input-output diff & \\ 
-  
-  \end{tabular}}
+  {tab:removal}%
+  {\caption{Disease removal on the BioSkin dataset. Best per row in bold. Computed on test; $n = 1108, 1108, 1108, 1057$ paired references, column order.}}%
+  {%
+  \small
+  \setlength{\tabcolsep}{5pt}%
+  \begin{tabular}{@{}lrrrr@{}}
+  \toprule
+  & \textbf{\shortstack{Lesion\\ Dropout}} & \textbf{\shortstack{Lesion Dropout\\ + Recolour}} & \textbf{Simple LaMa} & \textbf{Guided LaMa} \\
+  \midrule
+  \multicolumn{5}{@{}l}{\itshape Inside the lesion}\\
+  LPIPS $\downarrow$ & 0.2380 & \textbf{0.2302} & 0.2891 & 0.2894 \\
+  $L_1$ $\downarrow$ & 0.0435 & \textbf{0.0430} & 0.0448 & 0.0431 \\
+  Gram $\downarrow$ & 0.2790 & 0.2808 & 0.1757 & \textbf{0.1723} \\
+  GMSD $\downarrow$ & 0.0627 & \textbf{0.0574} & 0.0971 & 0.0978 \\
+  Mod.\ Hausdorff $\downarrow$ & 0.3502 & \textbf{0.2728} & 0.3991 & 0.3623 \\
+  \addlinespace
+  \multicolumn{5}{@{}l}{\itshape Whole image}\\
+  LPIPS $\downarrow$ & 0.1890 & \textbf{0.1808} & 0.1952 & 0.1943 \\
+  $L_1$ $\downarrow$ & 0.0393 & 0.0390 & 0.0297 & \textbf{0.0278} \\
+  Gram $\downarrow$ & 0.2641 & 0.2628 & 0.1123 & \textbf{0.1091} \\
+  GMSD $\downarrow$ & 0.0538 & \textbf{0.0484} & 0.0805 & 0.0814 \\
+  Mod.\ Hausdorff (outside) $\downarrow$ & 0.0676 & 0.0581 & \textbf{0.0144} & 0.0145 \\
+  \addlinespace
+  \multicolumn{5}{@{}l}{\itshape Localisation and realism}\\
+  DICE (input$-$output) $\uparrow$ & 0.6309 & \textbf{0.6447} & -- & -- \\
+  FID $\downarrow$ & 65.54 & 149.59 & 33.15 & \textbf{30.75} \\
+  \bottomrule
+  \end{tabular}%
+  }
 \end{table}
+
 INSERT IMAGE OF COMPARISON OF DISEASE REMOVAL RESULTS BETWEEN TWO MODELS
+MFSNET LOOK SECTOIN Latent space interpolation-based image generation -> fine-tune on that 
+problem: cgDDI kandinsky fails utterly , note as why we exclude it. (we tried a variety of prompts)
 
-\subsection{cGVHD Disease Removal Results}
-Limited evals
 
-
-\subsection{cGVHD Pigmentation and Texture Swap Evaluation}
-Train ResNet classification model to predict diseased or non diseased, trained on different augmented training sets, especially for darker skin.
-Compare our augmented data vs SCCI \cite{yang_automated_2027}  paper (TRAIN FROM SCRATCH) 
-- one without dataset aug (already have code for that)
-- eval performance with darker skin (ITA brackets)
-- try a naive method too for skin color transfer 
-
-Metrics: LIPIS/texture preservation, pigmentation swap RGB error, CIELAB space degree difference
-
-UNLIKE 
-
-\subsection{Skin Texture Transfer}
-LPIPS and Gram-Matrix
-
+\subsection{Pigmentation and Texture Swap Evaluation with IMA++ Augmentation}
+\textbf{COMPARE SCCI AUG VS OURS PIGMENTATION SWAP)} 
+GIVE EXAMPLES OF SOME OF AUGMENTATIONS \\
+Metrics: LIPIS/texture preservation, pigmentation swap RGB error, CIELAB space degree difference\\
+PQD, DPM, EOM but by disease class (choose least common ones) 
+\textbf{Completely OOD (since mine needs masks) on fitzpatrick skin tone classification vs SCCI}
 
 
 \begin{figure}[htbp]
@@ -228,6 +212,9 @@ $y\leftarrow 0$\;
 INCLUDE LIMITATOINS ( numerous, BIoskin not perfect)
 
 
+USAGE:
+- DERM EDUCATION -> DARKER SKIN
+- MODEL TRANING AUGMENTATION (RARE DISEASE? SHOW HOW IT LOOKS LIKE IN A VERY DIFFERENT IDENTITY) 
 
 \clearpage  % Acknowledgements, references, and appendix do not count toward the page limit (if any)
 % Acknowledgments---Will not appear in anonymized version
