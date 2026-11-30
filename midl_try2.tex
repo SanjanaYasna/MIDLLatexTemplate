@@ -1,5 +1,8 @@
 \documentclass{midl} % Include author names
 \usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{placeins}
 \usepackage[table]{xcolor}
 % The following packages will be automatically loaded:
 % jmlr, amsmath, amssymb, natbib, graphicx, url, algorithm2e
@@ -152,7 +155,7 @@ MFSNet \cite{kim_diffusion-based_2025} and Simple LaMA \cite{suvorov_resolution-
 
 Edge map F1  \cite{martin_learning_2004} and Gradient-Magnitude Similarity Deviation \cite{xue_gradient_nodate} to be a bit more robust to color.
 \textbf{ MAKE WHOLE IMAGE DISEASE IN APPENDIX, KEEP THIS TABLE SHORT}
-\textbf{NOTE LPIPS AND L1 OVERALL IN VALIDATION SPIT, NOT JUST IWTH DISEASED SKIN AS DONE BELOW}
+\textbf{NOTE LPIPS AND L1 OVERALL IN TEST SPIT, NOT JUST IWTH DISEASED SKIN AS DONE BELOW}
 \begin{table}[htbp]
 \floatconts
   {tab:removal}%
@@ -187,12 +190,13 @@ MFSNET LOOK SECTOIN Latent space interpolation-based image generation -> fine-tu
 problem: cgDDI kandinsky fails utterly , note as why we exclude it. (we tried a variety of prompts)
 
 \FloatBarrier
-
 \subsection{Latent Factor Consistency Analysis}
 The donor patch is healthy or diseased for each of the swaps except pigmentation, where the donor is a healthy patch only, since the pigmenation vector is meant to only capture the healthy pigmentatoin of a patch and  therefore would result in less red skin. 
+\input{figures/swaps/factor_swaps}
+\FloatBarrier
 \begin{table}[htbp]
 \centering
-\caption{Latent factor swapping performance. Pigmentation and texture follow scores that measure whether each factor follows the recipient (0) or donor (1), evaluated on pixels outside lesion regions. Shaded cells indicate where higher values are better, and elsewhere lower values are better. Visible-lesion Dice measures overlap with the relevant ground-truth disease mask where reconstruction CIELAB $\Delta E > 2.3$.}
+\caption{Reconstructions after swapping relevant latent factor from donor patch. Blue outlines indicate disease mask. Texture swap (b) achieves SSIM of 0.89  to the donor. Disease swap (c) shows the residual activation maps to be quite similar after the swap to the donor patch's own activations.}
 \label{tab:try9_nodrop_factor_swaps}
 \setlength{\tabcolsep}{9pt}
 \renewcommand{\arraystretch}{1.15}
@@ -209,6 +213,7 @@ Disease & 0.097 & 0.155 & \cellcolor{gray!15} 0.798 \\
 
 
 \subsection{Pigmentation and Texture Swaps for GVHD Augmentation}
+
 
 % Requires \usepackage{booktabs}
 \begin{table}[htbp]
