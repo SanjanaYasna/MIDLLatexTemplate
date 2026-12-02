@@ -1,38 +1,34 @@
-
 \begin{figure}[H]
 \centering
 
 % (a) Pigmentation
 \begin{minipage}{\linewidth}
     \centering
-    \includegraphics[height=3cm,keepaspectratio]{figures/swaps/pig_swap.png}
-
+    \textbf{(a) Pigmentation swap}\par
     \smallskip
-    \textbf{(a)} Pigmentation swap
+    \includegraphics[height=3cm,keepaspectratio]{figures/swaps/pig_swap.png}
 \end{minipage}
 
-\vspace{0.5em}
+\par\vspace{0.5em}
 
 % (b) Texture
 \begin{minipage}{\linewidth}
     \centering
-    \includegraphics[height=3cm,keepaspectratio]{figures/swaps/texture_ssim_0.89.png}
-
+    \textbf{(b) Texture swap}\par
     \smallskip
-    \textbf{(b)} Texture swap
+    \includegraphics[height=3cm,keepaspectratio]{figures/swaps/texture_ssim_0.89.png}
 \end{minipage}
 
-\vspace{0.5em}
+\par\vspace{0.5em}
 
 % (c) Disease
 \begin{minipage}{\linewidth}
     \centering
-    \includegraphics[height=3cm,keepaspectratio]{figures/swaps/disease_swap.png}
-
+    \textbf{(c) Disease swap}\par
     \smallskip
-    \textbf{(c)} Disease swap
+    \includegraphics[height=3cm,keepaspectratio]{figures/swaps/disease_swap.png}
 \end{minipage}
 
-\caption{Examples of latent factor swapping across pigmentation, texture, and disease representations. Each swap replaces one latent factor with that of a donor while retaining the recipient's remaining representations.}
+\caption{Each swap replaces one latent factor with that of a donor while retaining the recipient's remaining representations. Blue outlines indicate disease mask. Texture swap shown (b) achieves SSIM of 0.89 to the donor. Disease swap (c) shows visible changes in redness to the recipient image, but a lack of visible texture change.}
 \label{fig:factor_swaps}
 \end{figure}
