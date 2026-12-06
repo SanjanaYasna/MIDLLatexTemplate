@@ -7,6 +7,17 @@
  address = {Boston, MA, USA},
 }
 
+@InProceedings{scci_yang,
+        author = { Yang, Wenbo AND Rezk, Eman AND Moursi, Walaa M. AND Wang, Zhou},
+        title = { { Automated Disentangling Analysis of Skin Colour for Lesion Images } },
+        booktitle = {Medical Image Computing and Computer Assisted Intervention -- MICCAI 2026},
+        year = {2026},
+        publisher = {Springer Nature Switzerland},
+        volume = {LNCS 16886},
+        month = {September},
+        page = {120 -- 130}
+}
+
 @misc{Hinton:arXiv:2015:Distilling,
  title={Distilling the knowledge in a neural network},
  author={Hinton, Geoffrey and Vinyals, Oriol and Dean, Jeff},
@@ -171,4 +182,37 @@
   year = {1994},
   keywords = {color difference, color scaling, uniform color spaces},
   pages = {105--121},
+}
+@misc{nordstrom_noisy_2023,
+  title = {Noisy {Image} {Segmentation} {With} {Soft}-{Dice}},
+  url = {http://arxiv.org/abs/2304.00801},
+  doi = {10.48550/arXiv.2304.00801},
+  abstract = {This paper presents a study on the soft-Dice loss, one of the most popular loss functions in medical image segmentation, for situations where noise is present in target labels. In particular, the set of optimal solutions are characterized and sharp bounds on the volume bias of these solutions are provided. It is further shown that a sequence of soft segmentations converging to optimal soft-Dice also converges to optimal Dice when converted to hard segmentations using thresholding. This is an important result because soft-Dice is often used as a proxy for maximizing the Dice metric. Finally, experiments confirming the theoretical results are provided.},
+  urldate = {2026-12-02},
+  publisher = {arXiv},
+  author = {Nordström, Marcus and Hult, Henrik and Maki, Atsuto and Löfman, Fredrik},
+  month = may,
+  year = {2023},
+  note = {arXiv:2304.00801 [cs.CV]},
+  keywords = {Computer Science - Computer Vision and Pattern Recognition},
+}
+@misc{lemay_benefits_2021,
+  title = {Benefits of {Linear} {Conditioning} with {Metadata} for {Image} {Segmentation}},
+  url = {http://arxiv.org/abs/2102.09582},
+  doi = {10.48550/arXiv.2102.09582},
+  abstract = {Medical images are often accompanied by metadata describing the image (vendor, acquisition parameters) and the patient (disease type or severity, demographics, genomics). This metadata is usually disregarded by image segmentation methods. In this work, we adapt a linear conditioning method called FiLM (Feature-wise Linear Modulation) for image segmentation tasks. This FiLM adaptation enables integrating metadata into segmentation models for better performance. We observed an average Dice score increase of 5.1\% on spinal cord tumor segmentation when incorporating the tumor type with FiLM. The metadata modulates the segmentation process through low-cost aﬃne transformations applied on feature maps which can be included in any neural network’s architecture. Additionally, we assess the relevance of segmentation FiLM layers for tackling common challenges in medical imaging: multi-class training with missing segmentations, model adaptation to multiple tasks, and training with a limited or unbalanced number of annotated data. Our results demonstrated the following beneﬁts of FiLM for segmentation: FiLMed U-Net was robust to missing labels and reached higher Dice scores with few labels (up to 16.7\%) compared to single-task U-Net. The code is open-source and available at www.ivadomed.org.},
+  language = {en},
+  urldate = {2026-10-09},
+  publisher = {arXiv},
+  author = {Lemay, Andreanne and Gros, Charley and Vincent, Olivier and Liu, Yaou and Cohen, Joseph Paul and Cohen-Adad, Julien},
+  month = apr,
+  year = {2021},
+  note = {arXiv:2102.09582 [cs.CV]},
+  keywords = {Computer Science - Computer Vision and Pattern Recognition, Electrical Engineering and Systems Science - Image and Video Processing},
+}
+@article{khosla_supervised_nodate,
+  title = {Supervised {Contrastive} {Learning}},
+  abstract = {Contrastive learning applied to self-supervised representation learning has seen a resurgence in recent years, leading to state of the art performance in the unsupervised training of deep image models. Modern batch contrastive approaches subsume or signiﬁcantly outperform traditional contrastive losses such as triplet, max-margin and the N-pairs loss. In this work, we extend the self-supervised batch contrastive approach to the fully-supervised setting, allowing us to effectively leverage label information. Clusters of points belonging to the same class are pulled together in embedding space, while simultaneously pushing apart clusters of samples from different classes. We analyze two possible versions of the supervised contrastive (SupCon) loss, identifying the best-performing formulation of the loss. On ResNet-200, we achieve top-1 accuracy of 81.4\% on the ImageNet dataset, which is 0.8\% above the best number reported for this architecture. We show consistent outperformance over cross-entropy on other datasets and two ResNet variants. The loss shows beneﬁts for robustness to natural corruptions, and is more stable to hyperparameter settings such as optimizers and data augmentations. Our loss function is simple to implement and reference TensorFlow code is released at https://t.ly/supcon 1.},
+  language = {en},
+  author = {Khosla, Prannay and Teterwak, Piotr and Wang, Chen and Sarna, Aaron and Tian, Yonglong and Isola, Phillip and Maschinot, Aaron},
 }

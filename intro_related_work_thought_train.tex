@@ -1,0 +1,64 @@
+\documentclass{midl} % Include author names
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage[table]{xcolor}
+% The following packages will be automatically loaded:
+% jmlr, amsmath, amssymb, natbib, graphicx, url, algorithm2e
+% ifoddpage, relsize and probably more
+% make sure they are installed with your latex distribution
+\usepackage{placeins}
+\usepackage{mwe} % to get dummy images
+\jmlrvolume{-- Under Review}
+\jmlryear{2027}
+\jmlrworkshop{Full Paper -- MIDL 2027 submission}
+\editors{Under Review for MIDL 2027}
+\begin{document}
+
+
+\section{Introduction}
+Paragraph 1 — Clinical motivation
+Discuss dermatological data scarcity, variation in disease presentation across skin appearances, and the importance of data augmentation. 
+Describe SCCi agumentation, but lack of other agumetnation mdoels. 
+Introduce GVHD as a disease that can benefit from improved segmentation , especially for darker skin \\
+But this paper focuses more on harmonization, so patches stay at 256 x 256 \\
+
+
+Chronic Graft-Versus-Host Disease (cGVHD) is the leading cause of late non-relapse mortality after allogeneic stem cell transplantation [4]. Body surface area (BSA) of active epidural disease determines treatment response [4], yet clinician estimates of BSA differ by over 20\% [4]. Photographs of a patient's unaffected skin improve dermatologist agreement [5], but healthy references of patient skin are rarely available, motivating reliable healthy-skin synthesis. cGVHD segmentation models perform worse on darker skin [4], motivating learning representations to bolster model performance.
+
+
+
+Paragraph 2 — Research gap and motivation
+
+Discuss how existing dermatological synthesis approaches enable pigmentation modification or disease removal. Introduce your central research question: whether disease can be modeled as a reversible change to underlying healthy skin, allowing separate control over pigmentation, texture, and disease appearance.
+
+
+Disease removal is an important objective for generating pseudo-healthy pairs to augment data along a binary axis of disease severity \cite{kim_diffusion-based_2025}. \cite{kim_diffusion-based_2025} achieve this by segmenting and subsequently inpainting diseased regions using the Large Mask Inpainting (LaMa) model \cite{suvorov_resolution-robust_2022}. Subsequently, through latent space interpolation they generate synthetic images of disease of varying severity from the inpainting image to the original disease image. Similarly, \cite{narges_controllable_2026} uses diffusion-based inpainting to synthesize healthy skin, onto which segmented lesion pixels are transferred to generate novel images of underrepresented diseases. However, these healthy skin synthesis approaches fill diseased regions with surrounding skin or edit disease according to a learned diffusion prior \cite{moutselos_zero-shot_2026}, without explicitly modeling patient-specific skin characteristics. This motivates disentangling disease-related appearance from underlying skin characteristics to provide a framework for controllable and diverse disease synthesis, particularly under severe data constraints.
+
+
+Paragraph 3 — Proposed approach and contributions
+
+Introduce your factorization framework and summarize your contributions:
+- Learning separate representations of skin texture, pigmentation, and disease without paired pre-disease photographs.
+- comparing against methods in other disease removal papers to evaluate the extent to which inpainting models preserve underlying healthy skin wtih my synthetic disease dataset upon healthy skin
+- Evaluating extent of disentanglement and demonstrating the utility of the learned representations for downstream cGVHD prediction against another augmentation baseline
+
+
+
+
+
+
+
+
+
+Models to discuss:
+cgDDI -> why do we not like it?
+FairDITA -> 
+Automated disentangling of lesions  -> we borrow their technique of randomized decolorazation for texture disentanglement, but the idea of disentanglement by compression and having a pigmentation vector is helpful 
+
+
+\bibliography{midl-samplebibliography}
+
+
+\end{document}
