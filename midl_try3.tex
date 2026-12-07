@@ -22,7 +22,7 @@
 \jmlrworkshop{Full Paper -- MIDL 2027 submission}
 \editors{Under Review for MIDL 2027}
 
-\title[Short Title]{Patient-preserving synthesis in dermatology with disentangled latent factors}
+\title[Short Title]{Patient-Preserving Data Augmentation in Dermatology with Disentangled Latent Factors}
 \midlauthor{
 \Name{Sanjana Yasna} \orcid{0009-0007-2899-9660} \Email{sanjana.yasna@vanderbilt.edu}\\
 \Name{Yimeng Dou} \orcid{https://orcid.org/0000-0003-2202-6263} \Email{yimeng.dou@vanderbilt.edu}\\
@@ -57,27 +57,25 @@ There is strong evidence that data imbalance biases deep learning models, result
     motivating separation of disease from underlying skin appearance.}
     \label{fig:problem}
 \end{figure}
-This motivates fairness methods to improve model performance across skin identities and rare diseases. \cite{park_fairdita_2026} used image-text contrastive learning to separate lesion and skin color features into independent representations to reduce classifier reliance on sensitive attributes such as skin color for disease classification, demonstrating improvements on the Fitzpatrick17k dataset, which contains lesions across Fitzpatrick skin type groups \cite{groh_evaluating_2021}. \cite{du_fairdisco_2023} similarly uses contrastive learning to make model classification performance agnostic to skin type while still learning disease-specific features. Other approaches pursue synthetic data generation to improve prediction performance of an external classifier. For example, \cite{yang_automated_2027} disentangles skin color to enable a manipulable latent space for visualizing the same lesion across skin colors. Augmenting training data from their model improved lesion malignancy classification. Disease removal is also an important objective for data augmentation. For example, \cite{narges_controllable_2026} uses diffusion-based inpainting to approximate healthy skin from skin surrounding segmented lesion pixels, then grafts different lesions onto the pseudo-healthy image to generate novel images of underrepresented diseases. However, inpainting-based disease removal can disrupt underlying skin
-structures such as creases (Fig.~\ref{fig:factor_swaps}b), motivating attempting to model disease as an appearance-related change upon the underlying healthy skin. \\
-Considering this, we propose a skin image synthesis framework that attempts disentangling disease appearance from underlying healthy skin characteristics. Specifically, we model healthy pigmentation, skin texture, and disease appearance as separate latent factors that can be manipulated to visualize skin across diverse identities (Fig.~\ref{fig:factor_swaps}a). To our knowledge, this is the first
+This motivates fairness methods to improve model performance across skin identities and rare diseases. \cite{park_fairdita_2026} used image-text contrastive learning to separate lesion and skin color features into independent representations to reduce classifier reliance on sensitive attributes such as skin color for disease classification, demonstrating improvements on the Fitzpatrick17k dataset, which contains lesions across Fitzpatrick skin type groups \cite{groh_evaluating_2021}. \cite{du_fairdisco_2023} similarly uses contrastive learning to make model classification performance agnostic to skin type while still learning disease-specific features. Other approaches pursue synthetic data generation to improve prediction performance of an external classifier. For example, \cite{yang_automated_2027} disentangles skin color to enable a manipulable latent space for visualizing the same lesion across skin colors. Augmenting training data from their model improved lesion malignancy classification. Disease removal is also an important objective for data augmentation. For example, \cite{narges_controllable_2026} uses diffusion-based inpainting to approximate healthy skin from skin surrounding segmented lesion pixels, then grafts different lesions onto the pseudo-healthy image to generate novel images of underrepresented diseases. However, inpainting-based disease removal can disrupt underlying skin structures such as creases (Fig.~\ref{fig:problem}b), motivating attempting to model disease as an appearance-related change upon the underlying healthy skin. \\
+Considering this, we propose a skin image synthesis framework that attempts disentangling disease appearance from underlying healthy skin characteristics. Specifically, we model healthy pigmentation, skin texture, and disease appearance as separate latent factors that can be manipulated to visualize skin across diverse identities (Fig.~\ref{fig:problem}a). To our knowledge, this is the first
 skin image synthesis framework to explicitly model these three components to enable image synthesis. We demonstrate the utility of our approach by augmenting training data for disease classification and segmentation on image patches from patients with chronic graft-versus-host disease (cGVHD), the leading cause of late non-relapse mortality after allogeneic stem cell transplantation
-\cite{mcneil_improving_2025}, and showing classification improvement among darker skin tones.
+\cite{mcneil_improving_2025}, and showing classification performance among skin tones.
 \FloatBarrier
 \section{Framework and Data} 
 \subsection{Model Architecture}
 \begin{figure}[H]
     \centering
     \includegraphics[
-        width=\textwidth,
-        trim={3.5cm 0.5cm 14cm 0cm},
+        width=0.8\textwidth,
+        trim={3.5cm 1.5cm 14cm 0cm},
         clip
     ]{figures/MIDL_Figs/architecture_fig.pdf}
-    \caption{Overview of the proposed architecture for disentangling
-    skin pigmentation, texture, and disease appearance.}
+    \caption{Overview of the proposed architecture, where $Dis$ is disease representation, $T$ is texture, and $P$ is pigmentation. $X$ is the input, $\hat{X}$ is the final reconstruction. $x_h$ is a healthy patch, from which it is transformed to a diseased patch $x'$.}
     \label{fig:architecture}
 \end{figure}
 \FloatBarrier
-The network uses three encoders to learn three representations: a skin map $T$ meant to capture high-frequency texture details, a pigmentation vector $P$, and a disease map $Dis$ capturing disease-related changes relative to the healthy baseline. Motivated by the idea of modeling disease as an additive residual to healthy skin, we encourage $T$ and $P$ alone to capture healthy skin characteristics among both healthy and diseased inputs. Let the decoder $D$ take in $T$ and $P$, such that $D(T,P)$ approximates the underlying healthy skin of a patch, even if the input is diseased. $P$ is a 32-dimensional vector that conditions $D$ through Feature-wise Linear Modulation (FiLM) \cite{lemay_benefits_2021}. The disease representation $Dis$ then further conditions the decoder through FiLM and then an RGB residual from its map is added to the healthy baseline to reconstruct the original input patch. $Dis$ is a small feature map of $32 \times 32 \times 2$ versus the texture representation being $64 \times 64 \times 2$. 
+The network uses three encoders to learn three representations: a skin map $T$ meant to capture high-frequency texture details, a pigmentation vector $P$, and a disease map $Dis$ capturing disease-related changes relative to the healthy baseline (Fig.~\ref{fig:architecture}). Motivated by the idea of modeling disease as an additive residual to healthy skin, we encourage $D(T,P)$ to approximate the underlying healthy skin of a patch and generate a healthy baseline. Then, the disease representation $Dis$ generates an RGB residual from its map is added to the healthy baseline to reconstruct back to the original input patch. 
 
 
 \subsection{Disentanglement Losses}
@@ -85,7 +83,7 @@ The network uses three encoders to learn three representations: a skin map $T$ m
     \centering
     \includegraphics[
         width=\textwidth,
-        trim={4cm 12.7cm 4cm 2cm},
+        trim={4cm 12.7cm 4cm 1.5cm},
         clip
     ]{figures/MIDL_Figs/disentangle_fig.pdf}
     \caption{Qualitative disentanglement analysis through independent
@@ -187,11 +185,11 @@ MFSNet \cite{kim_diffusion-based_2025} and Simple LaMA \cite{suvorov_resolution-
   \midrule
   \multirow{Inside lesion}
   & LPIPS $\downarrow$
-  & \textit{0.2641} & 0.2849 & \textbf{0.2454} & 0.4956 \\
+  & \textit{0.2649} & 0.2849 & \textbf{0.2454} & 0.4956 \\
   & $L_1$ $\downarrow$
   & \textit{0.0411} & 0.0445 & \textbf{0.0324} & 0.0889 \\
   & GMSD $\downarrow$
-  & \textbf{0.0665} & 0.0952 & \textit{0.0888} & 0.1297 \\
+  & \textbf{0.0669} & 0.0952 & \textit{0.0888} & 0.1297 \\
   \midrule
   \multirow{Whole image}
   & LPIPS $\downarrow$
@@ -220,8 +218,7 @@ MFSNet \cite{kim_diffusion-based_2025} and Simple LaMA \cite{suvorov_resolution-
         trim={4.5cm 8.5cm 8.5cm 1cm},
         clip
     ]{figures/MIDL_Figs/swaps.pdf}
-    \caption{Each swap replaces one latent factor with that of a donor. The displayed swaps fall within 40-60 percentile of their respective ratios. Blue outlines indicate disease mask, and the visible change map is black where $\Delta E < $ 2.3. 
-}
+    \caption{Each swap replaces one latent factor with that of a donor. The displayed swaps fall within 40-60 percentile of their respective ratios. Blue outlines indicate disease mask, and the visible change map is black where $\Delta E < $ 2.3. }
     \label{fig:factor_swaps}
 \end{figure}
 \FloatBarrier
@@ -307,7 +304,7 @@ No Augmentation
 & 0.883 $\pm$ 0.008
 & 0.886 $\pm$ 0.009
 & 0.873 $\pm$ 0.016 \\
-Ours
+Ours, Pigmentation
 & \textbf{0.838} $\pm$ 0.014
 & 0.906 $\pm$ 0.010
 & \textbf{0.605} $\pm$ 0.038
@@ -323,13 +320,6 @@ Ours
 & 0.884 $\pm$ 0.008
 & 0.887 $\pm$ 0.009
 & 0.873 $\pm$ 0.016 \\
-Ours
-& 0.820 $\pm$ 0.015
-& 0.911 $\pm$ 0.011
-& 0.499 $\pm$ 0.037
-& 0.884 $\pm$ 0.008
-& 0.890 $\pm$ 0.009
-& 0.866 $\pm$ 0.016 \\
 \bottomrule
 \end{tabular}%
 }
