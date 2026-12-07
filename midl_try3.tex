@@ -2,6 +2,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage{siunitx}
 \usepackage{placeins}
 \usepackage[table]{xcolor}
 % The following packages will be automatically loaded:
@@ -62,23 +63,21 @@ Considering this, we propose a skin image synthesis framework that attempts dise
 skin image synthesis framework to explicitly model these three components to enable image synthesis. We demonstrate the utility of our approach by augmenting training data for disease classification and segmentation on image patches from patients with chronic graft-versus-host disease (cGVHD), the leading cause of late non-relapse mortality after allogeneic stem cell transplantation
 \cite{mcneil_improving_2025}, and showing classification performance among skin tones.
 \FloatBarrier
-\section{Framework and Data} 
+\section{Framework and Experiments} 
 \subsection{Model Architecture}
 \begin{figure}[H]
     \centering
     \includegraphics[
-        width=0.8\textwidth,
-        trim={3.5cm 1.5cm 14cm 0cm},
+        width=\textwidth,
+        trim={0cm 5.5cm 0cm 5cm},
         clip
     ]{figures/MIDL_Figs/architecture_fig.pdf}
-    \caption{Overview of the proposed architecture, where $Dis$ is disease representation, $T$ is texture, and $P$ is pigmentation. $X$ is the input, $\hat{X}$ is the final reconstruction. $x_h$ is a healthy patch, from which it is transformed to a diseased patch $x'$.}
+    \caption{Overview of the proposed architecture. $X$ is the input, $\hat{X}$ is the final reconstruction. $x_h$ is a healthy patch, from which it is transformed to a diseased patch $x'$.}
     \label{fig:architecture}
 \end{figure}
 \FloatBarrier
-The network uses three encoders to learn three representations: a skin map $T$ meant to capture high-frequency texture details, a pigmentation vector $P$, and a disease map $Dis$ capturing disease-related changes relative to the healthy baseline (Fig.~\ref{fig:architecture}). Motivated by the idea of modeling disease as an additive residual to healthy skin, we encourage $D(T,P)$ to approximate the underlying healthy skin of a patch and generate a healthy baseline. Then, the disease representation $Dis$ generates an RGB residual from its map is added to the healthy baseline to reconstruct back to the original input patch. 
-
-
-\subsection{Disentanglement Losses}
+The network uses three encoders to learn three representations: a skin map $T$ meant to capture high-frequency texture details, a pigmentation vector $P$, and a disease map $Dis$ capturing disease-related changes relative to the healthy baseline (Fig.~\ref{fig:architecture}). Motivated by the idea of disentangling disease my modeling it as a change upon underlying skin, we encourage $D(T,P)$ to approximate the underlying healthy skin of a patch and generate a healthy baseline. Then, the disease representation $Dis$ generates an RGB residual from its map to reconstruct back to the original input patch (Fig.~\ref{fig:architecture}). 
+\subsection{Disentanglement Through Contrastive Learning}
 \begin{figure}[H]
     \centering
     \includegraphics[
@@ -86,8 +85,7 @@ The network uses three encoders to learn three representations: a skin map $T$ m
         trim={4cm 12.7cm 4cm 1.5cm},
         clip
     ]{figures/MIDL_Figs/disentangle_fig.pdf}
-    \caption{Qualitative disentanglement analysis through independent
-    swaps of pigmentation, texture, and disease representations.}
+    \caption{Through contrastive learning, $P$ captures the tone of healthy skin, $Dis$ is discouraged from capturing pigmentation-related appearance, and $T$ and $P$ are pushed towards being invariant to disease presentation.}
     \label{fig:disentangle}
 \end{figure}
 In order to encourage $P$ to be disentangled from disease-related coloration and to capture patient-specific pigmentation associated with healthy skin, we train the $P$ encoder with a supervised contrastive loss \cite{khosla_supervised_nodate}. For the set of valid anchors $i$,
@@ -106,8 +104,8 @@ In order to encourage $P$ to be disentangled from disease-related coloration and
 \label{eq:pig_contrastive}
 \end{equation}
 
-\noindent where $\mathbf{p}_i$ is the pigmentation encoding of input image $i$, $\mathbf{p}_p$ is the encoding of a healthy patch from the same patient body part, and $\mathbf{p}_a$ is a patch from a different patient $\tau$ is the temperature. This encourages $P$ to capture a patient identity representation corresponding to their healthy skin tone, even if the input is diseased.\\
-Similarly, to disentangle $Dis$ from $T$, we train the disease encoder with a disease contrastive loss to pull pooled disease representations with similar disease coverage together while separating them from disease representations extracted from healthy skin.
+\noindent where $\mathbf{p}_i$ is the pigmentation encoding of input image $i$, $\mathbf{p}_p$ is the encoding of a healthy patch from the same patient body part, and $\mathbf{p}_a$ is a patch from a different patient $> \ang{20}$ ITA from  $\mathbf{p}_i$. $\tau$ is the temperature (Fig ~\ref{fig:disentangle}b). 
+Similarly, to disentangle $Dis$ from $T$, we train the disease encoder with a disease contrastive loss to pull pooled disease representations with similar disease coverage (wihtin 20\% patch FOV) together while separating them from disease representations extracted from healthy skin.
 \begin{equation}
 \mathcal{L}_{\mathrm{dis}}
 =
@@ -122,12 +120,13 @@ Similarly, to disentangle $Dis$ from $T$, we train the disease encoder with a di
 \label{eq:dis_contrastive}
 \end{equation}
 
-\noindent $\mathbf{d}_i$ is the disease encoding of diseased input image $i$, $\mathbf{d}_p$ is the representation of a diseased patch with coverage within 20\% of the input, and $\mathbf{d}_a$ is the representation of a healthy patch. $\tau$ is the temperature parameter.
+\noindent $\mathbf{d}_i$ is the disease encoding of diseased input image $i$, $\mathbf{d}_p$ is the representation of a diseased patch with coverage within 20\% of the input, and $\mathbf{d}_a$ is the representation of a healthy patch  (Fig ~\ref{fig:disentangle}a).. $\tau$ is the temperature parameter.
 
-\subsubsection{Disease Residual}
+\subsection{Disease Residual}
+\label{sec:disease_residual}
 $D(T, P)$ gives the reconstruction that is meant to be the "healthy" version of
 the input. $Dis$, disentangled via \eqref{eq:dis_contrastive}, modulates the
-decoder features $F$ that produce $D(T, P)$ with FiLM. Then, a residual head $H$
+decoder features $F$ that produce $D(T, P)$ with FiLM (Feature-wise Linear Modulation) (Fig.~\ref{fig:architecture}, \cite{perez_film_2018}). Then, a residual head $H$
 outputs four channels: the first channel, $G$, for disease localization, passed
 through a sigmoid activation, and the other three, $R$, give the RGB change meant
 to capture disease-related appearance with sign determined by tanh activation, giving
@@ -135,24 +134,66 @@ the final reconstruction $\hat{X}$:
 \begin{equation}
 [G, R] = H\big(\mathrm{FiLM}(F,\, Dis)\big), \qquad
 \hat{X} = \operatorname{clip}\big(D(T, P) + \sigma(G) \odot \tanh(R),\; 0,\; 1\big).
+\label{eq:disease_residual}
 \end{equation}
 $H$ is trained by a binary cross entropy with logits loss on $\sigma(G)$ against the lesion mask. 
 
-\subsubsection{Skin Decolorization and Consistency with Disease Injection}
-Prior to the patch being passed into the skin encoder, it undergoes randomized decolorization motivated by the approach in \cite{yang_automated_2027} to effectively remove pigmentation information through a monotonic pixel-wise transformation that maps $[0,1]^3 \rightarrow [0,1]$. For each training image, non-negative channel weights are sampled from a symmetric Dirichlet distribution and used to form a random convex projection of the RGB channels. The resulting single-channel image is then subjected to random perturbations to reduce intensity cues while preserving spatial organization. This discourages the texture encoder from relying on chromatic and intensity cues when constructing the spatial skin representation. Instead, the skin encoder receives a monochromatic image input, which encourages the separation of texture information from the color-related information contained in the pigmentation vector. Skin color and appearance are encoded by a 32-dimensional pigmentation vector, which is disentangled from disease-related appearance via \eqref{eq:pig_contrastive}. Together, the pigmentation and skin representations reconstruct the approximate healthy baseline $B$, which is supervised by L1 and LPIPS reconstruction losses on healthy patches and by reconstruction loss on healthy pixels outside the lesion region, when applicable.
+\subsection{Skin Decolorization and Consistency with Disease Injection}
+Prior to being passed into the texture encoder, the input patch
+undergoes randomized decolorization, as in \cite{yang_automated_2027},
+through a monotonic pixel-wise transformation mapping
+$[0,1]^3 \rightarrow [0,1]$. By suppressing pigmentation information
+in the texture encoder input, $T$ is effectively disentangled from $P$. However, disease-related texture changes are still present in the decolorized input, and we don't have ground-truth healthy baseline photos and therefore we cannot directly disentangle disease from texture.
 
-Although the texture encoder receives a decolorized input, disease-related texture and structural changes may still be present. 
+Instead, we use the disease residual from diseased patches to add to a healthy patch to construct synthetic paired healthy and diseased
+patches (Fig ~\ref{fig:architecture}). Given a healthy patch $x_h$ and a disease residual $\Delta X_d$ from another patch, we add inject this
+residual onto $x_h$ to obtain a synthetic diseased patch
+$x'= \operatorname{clip}(x_h + s\Delta x_d, 0, 1)$,
+where $s \sim \mathcal{U}(0.5,1.5)$ varies disease intensity. The disease residual map is randomly rotated and flipped prior
+to decoding for increased diversity.
+Since the underlying healthy skin is known, we encourage the
+healthy baseline reconstructed from $x'$ to match $x_h$.
+Furthermore, we encourage disease invariance in $T$ and $P$
+by minimizing the normalized squared $L_2$ distance between
+their representations before and after disease injection
+(Fig.~\ref{fig:disentangle}(c)). For texture, this is formulated as
 
-\subsubsection{Overall Reconstruction Loss}
-REWRITE BY WHERE THE LOSSES BACKPROPAGATE \\
-DESCRIBE COMPONENTS, AND THEIR RELEVANT GRADIENT UPDATES 
+\begin{equation}
+\mathcal{L}_{T} =
+\frac{\|T'-T_h\|_2^2}
+{\|T'\|_2^2+\|T_h\|_2^2+\epsilon},
+\end{equation}
+\noindent where $T'$ and $T_h$ are the texture representations
+of $x'$ and $x_h$, respectively, and $\epsilon=10^{-6}$. We apply the same formulation
+to pigmentation. We hypothesize that enforcing this consistency discourages $T$ and $P$
+from encoding disease-related appearance changes, although its
+effectiveness depends on how effectively $Dis$ learns disease appearance.
+\subsection{Reconstruction Loss}
+For an input patch $X$, the model outputs a full reconstruction $\hat{X}$ and a
+healthy baseline $B = D(T,P)$ (Fig.~\ref{fig:architecture}). All image comparisons use $\mathcal{R}(A, X) = \tfrac{1}{2}\left[L_1(A,X) + \operatorname{LPIPS}(A,X)\right]$,
+which combines pixel-wise L1 with LPIPS (Learned Perceptual Image Patch Similarity) \cite{zhang_unreasonable_2018} for perceptual fidelity .
+The reconstruction loss $\mathcal{L}_{\mathrm{rec}}$ is \\
+\begin{equation}
+\mathcal{L}_{\mathrm{rec}} =
+\underbrace{\mathcal{R}(\hat{X}, X)}_{\text{overall reconstruction}}
+\;+\;
+\underbrace{\begin{cases}
+\mathcal{R}(B, X) & \text{if } X \text{ is healthy}\\[2pt]
+\tfrac{1}{2}\,L_1^{w}(B, X) & \text{if } X \text{ is diseased}
+\end{cases}}_{\text{reconstruction where healthy}}
+\end{equation}
+A healthy patch has no
+disease to remove, so its baseline $B$ must reproduce it too. For a diseased patch,
+the $B$ should match the input wherever the skin is healthy but is free to
+differ under the lesion. Therefore, $L_1^{w}$ is an
+$L_1$ loss with per-pixel weights $w = 1 - \sigma(G)$,
+normalized by $\sum w$, where $\sigma(G)$ is the model's predicted disease logits
+(Sec.~\ref{sec:disease_residual}).
+Therefore, pixels the model considers healthy ($\sigma(G) \approx 0$) are supervised,
+and where $\sigma(G) \approx 1$ is not.
 
 \subsection{Datasets}
 We use the same disentanglement architecture for both datasets. For BioSkin, we apply disease contrastive learning to spatial features rather than pooled vectors and introduce a tone regularizer that encourages the mean RGB within the reconstructed lesion region to match that of the surrounding healthy skin in the input image.
-
-\textbf{DEFINE RECON AND TONE  LOSS, other things are defined earlier}
-
-
 \section{Results}
 \subsection{Structure-Preserving Disease Removal}
 \subsubsection{BioSkin-generated Disease}
@@ -260,66 +301,82 @@ Disease
 
 
 
-Note: there is only one FST V patient, no VI patient, in test set. Just 67 patches, and our model achives an AUROC of 0.56 with balanced whereas SCCI reduces AUROC fro 0.558 from no augmentation to 0.515. 
+Note: there is only one FST V patient, no VI patient, in test set. Just 67 patches, and
+our model achives an AUROC of 0.56 with balanced whereas SCCI reduces AUROC from
+0.558 from no augmentation to 0.515.
+Best overall performance: our model \ref{tab:pigmentation_augmentation} pigmentation baslanced aug, which has the highest auroc for darker fitzpatrick. 
 \FloatBarrier
 \begin{table}[H]
-\caption{Disease classification and segmentation performance with 20\%
-training-set augmentation using balanced any-label and random
-sampling strategies, versus no augmentation. Fitzpatrick skin types
-are estimated from patient-level median ITA of healthy patches and grouped
-into I--III ($\mathrm{ITA} > 28^\circ$) and IV--VI
-($\mathrm{ITA} \leq 28^\circ$). Values are test-set estimates $\pm$ the standard deviation
-over 1000 bootstrap resamples of the test patches.}
+\caption{Disease classification (AUROC) and overall segmentation (Dice)
+performance with 20\% training-set augmentation using balanced any-label
+and random sampling strategies, compared with no augmentation and balanced
+image duplication. SCCI performs pigmentation swaps (P), while our
+model does equivalent pigmentation-only swaps (P) and pigmentation, texture,
+and disease swaps (PTD). Fitzpatrick skin types are estimated from
+patient-level median ITA of healthy patches and grouped into
+I--III ($\mathrm{ITA}>28^\circ$) and IV--VI
+($\mathrm{ITA}\leq28^\circ$). Values denote test-set estimates $\pm$
+standard deviation over 1000 bootstrap resamples of the test patches.
+Stratified segmentation results are provided in
+Table~\ref{tab:dice_stratified}.}
 \label{tab:fst_stratified}
 \centering
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
+\small
+\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccccc}
+\begin{tabular}{llcccccccc}
 \toprule
-& \multicolumn{3}{c}{\textbf{Classification AUROC}}
-& \multicolumn{3}{c}{\textbf{Segmentation Dice}} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-\textbf{Augmentation Source}
-& \textbf{Overall}
-& \textbf{I--III}
-& \textbf{IV--VI}
-& \textbf{Overall}
-& \textbf{I--III}
-& \textbf{IV--VI} \\
+& & & \multicolumn{4}{c}{\textbf{Balanced augmentation}}
+& \multicolumn{3}{c}{\textbf{Random augmentation}} \\
+\cmidrule(lr){4-7}\cmidrule(lr){8-10}
+\textbf{Metric} & \textbf{FST}
+& No Aug.
+& Duplication
+& Ours (P)
+& \cite{scci_yang} (P)
+& Ours (PTD)
+& \cite{scci_yang} (P)
+& Ours (P)
+& Ours (PTD) \\
 \midrule
-No Augmentation
-& 0.810 $\pm$ 0.015
-& 0.900 $\pm$ 0.011
-& 0.482 $\pm$ 0.040
-& 0.889 $\pm$ 0.008
-& 0.891 $\pm$ 0.009
-& 0.883 $\pm$ 0.016 \\
+\multirow{AUROC}
+& Overall
+& .810 $\pm$ .015
+& .817 $\pm$ .014
+& \textbf{.838} $\pm$ .014
+& \underline{.763} $\pm$ .016
+& .803 $\pm$ .015
+& .820 $\pm$ .014
+& .820 $\pm$ .015
+& \textbf{.831} $\pm$ .014 \\
+& I--III
+& .900 $\pm$ .011
+& .879 $\pm$ .012
+& .906 $\pm$ .010
+& \underline{.834} $\pm$ .015
+& .908 $\pm$ .010
+& .895 $\pm$ .012
+& .911 $\pm$ .011
+& .905 $\pm$ .011 \\
+& IV--VI
+& .482 $\pm$ .040
+& \textbf{.603} $\pm$ .040
+& \textbf{.605} $\pm$ .038
+& .527 $\pm$ .039
+& .455 $\pm$ .042
+& \textbf{.558} $\pm$ .036
+& .499 $\pm$ .037
+& \textbf{.564} $\pm$ .039 \\
 \midrule
-\multicolumn{7}{l}{\textit{Balanced augmentation}} \\
-\cite{scci_yang}
-& \underline{0.763 $\pm$ 0.016}
-& 0.834 $\pm$ 0.015
-& 0.527 $\pm$ 0.039
-& 0.883 $\pm$ 0.008
-& 0.886 $\pm$ 0.009
-& 0.873 $\pm$ 0.016 \\
-Ours, Pigmentation
-& \textbf{0.838} $\pm$ 0.014
-& 0.906 $\pm$ 0.010
-& \textbf{0.605} $\pm$ 0.038
-& 0.883 $\pm$ 0.008
-& 0.889 $\pm$ 0.009
-& 0.865 $\pm$ 0.016 \\
-\midrule
-\multicolumn{7}{l}{\textit{Random augmentation}} \\
-\cite{scci_yang}
-& 0.820 $\pm$ 0.014
-& 0.895 $\pm$ 0.012
-& 0.558 $\pm$ 0.036
-& 0.884 $\pm$ 0.008
-& 0.887 $\pm$ 0.009
-& 0.873 $\pm$ 0.016 \\
+Dice & Overall
+& .889 $\pm$ .008
+& \underline{.873} $\pm$ .009
+& .883 $\pm$ .008
+& .883 $\pm$ .008
+& .887 $\pm$ .008
+& .884 $\pm$ .008
+& .884 $\pm$ .008
+& \underline{.872} $\pm$ .009\\
 \bottomrule
 \end{tabular}%
 }
@@ -327,7 +384,7 @@ Ours, Pigmentation
 
 \section{Conclusions}
 INCLUDE LIMITATOINS ( numerous, like how texture doesn't fully disentangle from disease related texture)
-
+FUTURE WORK INVOLVES INJECTING REAL DISEASE AND STABILIZING TRAINIG (CURRENTLY DOING)
 
 USAGE:
 - DERM EDUCATION -> DARKER SKIN
@@ -345,9 +402,65 @@ USAGE:
 \appendix
 
 \subsection{FAILURE CASES DISEASE REMOVAL}
-\FloatBarrier
-\subsection{DIRECTLY COMPARE SCCI  VS OURS PIGMENTATION SWAP)} 
-GIVE EXAMPLES OF SOME OF AUGMENTATIONS \\
 
+\subsection{DICE OVERALL}
+\begin{table}[H]
+\caption{Segmentation Dice stratified by estimated Fitzpatrick skin
+type following 20\% training-set augmentation using balanced any-label
+and random sampling strategies. P denotes pigmentation-only swaps,
+while PTD denotes pigmentation, texture, and disease swaps.
+Skin-type groupings and bootstrap statistics follow
+Table~\ref{tab:fst_stratified}.}
+\label{tab:dice_stratified}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+& & \multicolumn{4}{c}{\textbf{Balanced augmentation}}
+& \multicolumn{3}{c}{\textbf{Random augmentation}} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}
+\textbf{FST}
+& No Aug.
+& Duplication
+& Ours (P)
+& \cite{scci_yang} (P)
+& Ours (PTD)
+& \cite{scci_yang} (P)
+& Ours (P)
+& Ours (PTD) \\
+\midrule
+Overall
+& .889 $\pm$ .008
+& \underline{.873} $\pm$ .009
+& .883 $\pm$ .008
+& .883 $\pm$ .008
+& .887 $\pm$ .008
+& .884 $\pm$ .008
+& .884 $\pm$ .008
+& \underline{.872} $\pm$ .009 \\
+I--III
+& .891 $\pm$ .009
+& \underline{.876} $\pm$ .010
+& .889 $\pm$ .009
+& .886 $\pm$ .009
+& .889 $\pm$ .009
+& .887 $\pm$ .009
+& .890 $\pm$ .009
+& \underline{.875} $\pm$ .010 \\
+IV--VI
+& .883 $\pm$ .016
+& \underline{.864} $\pm$ .017
+& .865 $\pm$ .016
+& .873 $\pm$ .016
+& .880 $\pm$ .015
+& .873 $\pm$ .016
+& .866 $\pm$ .016
+& \underline{.863} $\pm$ .015 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 \end{document}

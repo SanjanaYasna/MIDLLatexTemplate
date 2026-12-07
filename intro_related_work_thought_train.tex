@@ -36,6 +36,74 @@ FairDITA ->
 Automated disentangling of lesions  -> we borrow their technique of randomized decolorazation for texture disentanglement, but the idea of disentanglement by compression and having a pigmentation vector is helpful 
 
 
+\begin{table}[H]
+\caption{Disease classification and segmentation performance with 20\%
+training-set augmentation using balanced any-label and random sampling
+strategies, compared with no augmentation and a balanced image duplication
+baseline. SCCI performs pigmentation swaps (P), while our framework
+uses pigmentation, texture, and disease swaps (PTD).
+Fitzpatrick skin types are estimated from patient-level median ITA
+of healthy patches and grouped into I--III ($\mathrm{ITA}>28^\circ$)
+and IV--VI ($\mathrm{ITA}\leq28^\circ$).
+Values denote test-set estimates $\pm$ standard deviation over
+1000 bootstrap resamples of the test patches.
+A matched pigmentation-only comparison is provided in
+Table~\ref{tab:pigmentation_augmentation}.}
+\label{tab:fst_stratified}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{\textbf{AUROC}} & \multicolumn{3}{c}{\textbf{Dice}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Augmentation} & Overall & I--III & IV--VI & Overall & I--III & IV--VI \\
+\midrule
+No Augmentation & .810 $\pm$ .015 & .900 $\pm$ .011 & .482 $\pm$ .040 & .889 $\pm$ .008 & .891 $\pm$ .009 & .883 $\pm$ .016 \\
+\midrule
+\multicolumn{7}{l}{\textit{Balanced augmentation}} \\
+Duplication & .817 $\pm$ .014 & .879 $\pm$ .012 & \textbf{.603} $\pm$ .040 & \underline{.873} $\pm$ .009 & \underline{.876} $\pm$ .010 & \underline{.864} $\pm$ .017 \\
+\cite{scci_yang} (P) & \underline{.763} $\pm$ .016 & \underline{.834} $\pm$ .015 & .527 $\pm$ .039 & .883 $\pm$ .008 & .886 $\pm$ .009 & .873 $\pm$ .016 \\
+Ours (PTD) & .803 $\pm$ .015 & .908 $\pm$ .010 & .455 $\pm$ .042 & .887 $\pm$ .008 & .889 $\pm$ .009 & .880 $\pm$ .015 \\
+\midrule
+\multicolumn{7}{l}{\textit{Random augmentation}} \\
+\cite{scci_yang} (P) & .820 $\pm$ .014 & .895 $\pm$ .012 & \textbf{.558} $\pm$ .036 & .884 $\pm$ .008 & .887 $\pm$ .009 & .873 $\pm$ .016 \\
+Ours (PTD) & \textbf{.831} $\pm$ .014 & .905 $\pm$ .011 & \textbf{.564} $\pm$ .039 & \underline{.872} $\pm$ .009 & \underline{.875} $\pm$ .010 & \underline{.863} $\pm$ .015 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Matched comparison of pigmentation-only augmentation (P)
+using SCCI and our framework, with 20\% training-set augmentation
+under balanced any-label and random sampling strategies.
+Both methods use the same sampling strategy and augmentation budget.
+Fitzpatrick skin-type groupings and bootstrap statistics follow
+Table~\ref{tab:fst_stratified}.}
+\label{tab:pigmentation_augmentation}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{\textbf{AUROC}} & \multicolumn{3}{c}{\textbf{Dice}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Augmentation} & Overall & I--III & IV--VI & Overall & I--III & IV--VI \\
+\midrule
+No Augmentation & .810 $\pm$ .015 & .900 $\pm$ .011 & .482 $\pm$ .040 & .889 $\pm$ .008 & .891 $\pm$ .009 & .883 $\pm$ .016 \\
+\midrule
+\multicolumn{7}{l}{\textit{Balanced augmentation}} \\
+Duplication & .817 $\pm$ .014 & .879 $\pm$ .012 & \textbf{.603} $\pm$ .040 & \underline{.873} $\pm$ .009 & \underline{.876} $\pm$ .010 & \underline{.864} $\pm$ .017 \\
+\cite{scci_yang} (P) & \underline{.763} $\pm$ .016 & \underline{.834} $\pm$ .015 & .527 $\pm$ .039 & .883 $\pm$ .008 & .886 $\pm$ .009 & .873 $\pm$ .016 \\
+Ours (P) & \textbf{.838} $\pm$ .014 & .906 $\pm$ .010 & \textbf{.605} $\pm$ .038 & .883 $\pm$ .008 & .889 $\pm$ .009 & .865 $\pm$ .016 \\
+\midrule
+\multicolumn{7}{l}{\textit{Random augmentation}} \\
+\cite{scci_yang} (P) & .820 $\pm$ .014 & .895 $\pm$ .012 & \textbf{.558} $\pm$ .036 & .884 $\pm$ .008 & .887 $\pm$ .009 & .873 $\pm$ .016 \\
+Ours (P) & .820 $\pm$ .015 & .911 $\pm$ .011 & .499 $\pm$ .037 & .884 $\pm$ .008 & .890 $\pm$ .009 & .866 $\pm$ .016 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \bibliography{midl-samplebibliography}
 
 
