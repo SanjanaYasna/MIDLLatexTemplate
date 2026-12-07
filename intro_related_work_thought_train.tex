@@ -18,35 +18,13 @@
 
 
 \section{Introduction}
-Paragraph 1 — Clinical motivation
-Discuss dermatological data scarcity, variation in disease presentation across skin appearances, and the importance of data augmentation. 
-Describe SCCi agumentation, but lack of other agumetnation mdoels. 
-Introduce GVHD as a disease that can benefit from improved segmentation , especially for darker skin \\
-But this paper focuses more on harmonization, so patches stay at 256 x 256 \\
-
-
-Chronic Graft-Versus-Host Disease (cGVHD) is the leading cause of late non-relapse mortality after allogeneic stem cell transplantation [4]. Body surface area (BSA) of active epidural disease determines treatment response [4], yet clinician estimates of BSA differ by over 20\% [4]. Photographs of a patient's unaffected skin improve dermatologist agreement [5], but healthy references of patient skin are rarely available, motivating reliable healthy-skin synthesis. cGVHD segmentation models perform worse on darker skin [4], motivating learning representations to bolster model performance.
-
-
-
-Paragraph 2 — Research gap and motivation
-
-Discuss how existing dermatological synthesis approaches enable pigmentation modification or disease removal. Introduce your central research question: whether disease can be modeled as a reversible change to underlying healthy skin, allowing separate control over pigmentation, texture, and disease appearance.
-
-
-Disease removal is an important objective for generating pseudo-healthy pairs to augment data along a binary axis of disease severity \cite{kim_diffusion-based_2025}. \cite{kim_diffusion-based_2025} achieve this by segmenting and subsequently inpainting diseased regions using the Large Mask Inpainting (LaMa) model \cite{suvorov_resolution-robust_2022}. Subsequently, through latent space interpolation they generate synthetic images of disease of varying severity from the inpainting image to the original disease image. Similarly, \cite{narges_controllable_2026} uses diffusion-based inpainting to synthesize healthy skin, onto which segmented lesion pixels are transferred to generate novel images of underrepresented diseases. However, these healthy skin synthesis approaches fill diseased regions with surrounding skin or edit disease according to a learned diffusion prior \cite{moutselos_zero-shot_2026}, without explicitly modeling patient-specific skin characteristics. This motivates disentangling disease-related appearance from underlying skin characteristics to provide a framework for controllable and diverse disease synthesis, particularly under severe data constraints.
-
-
-Paragraph 3 — Proposed approach and contributions
-
-Introduce your factorization framework and summarize your contributions:
-- Learning separate representations of skin texture, pigmentation, and disease without paired pre-disease photographs.
-- comparing against methods in other disease removal papers to evaluate the extent to which inpainting models preserve underlying healthy skin wtih my synthetic disease dataset upon healthy skin
-- Evaluating extent of disentanglement and demonstrating the utility of the learned representations for downstream cGVHD prediction against another augmentation baseline
-
-
-
-
+There is strong evidence that data imbalance biases deep learning models, resulting in lower diagnostic accuracy for darker-skinned patients than lighter-skinned patients across classification and segmentation tasks due to training sets having fewer images of dark skin \cite{moutselos_zero-shot_2026, daneshjou_disparities_2022}. For example, the ISIC dataset, commonly used in dermatology AI, lacks images of inflammatory and rare diseases as well as diverse skin tones \cite{daneshjou_disparities_2022}. \\
+This motivates approaches to synthetic data augmentation and fairness methods to improve model performance across skin identities and rare diseases. \cite{park_fairdita_2026} used image-text contrastive learning to separate lesion and skin color features into independent representations to reduce classifier reliance on sensitive attributes such as skin color for disease classification, demonstrating improvements on the Fitzpatrick17k dataset, which contains lesions across Fitzpatrick skin type groups \cite{groh_evaluating_2021}. \cite{du_fairdisco_2023} similarly uses contrastive learning to make model classification performance agnostic to skin type while still learning disease-specific features. \\
+Other approaches pursue synthetic data generation to improve prediction performance. For example, \cite{yang_automated_2027} disentangles skin color to enable a manipulable latent space for visualizing the same lesion across skin colors. Augmenting training data from their model improved lesion malignancy classification. Disease removal is also an important objective for data augmentation. For example, \cite{narges_controllable_2026} uses diffusion-based inpainting to approximate healthy skin from skin surrounding segmented lesion pixels, then grafts different lesions onto the pseudo-healthy image to generate novel images of underrepresented diseases. However, inpainting-based disease removal can disrupt underlying skin
+structures such as creases (Fig.~\ref{fig:factor_swaps}b), motivating attempting to model disease as an appearance-related change upon the underlying healthy skin. \\
+Considering this, we propose a skin image synthesis framework that attempts disentangling disease appearance from underlying healthy skin characteristics. Specifically, we model healthy pigmentation, skin texture, and disease appearance as separate latent factors that can be manipulated to visualize skin across diverse identities (Fig.~\ref{fig:factor_swaps}a). To our knowledge, this is the first
+skin image synthesis framework to explicitly model these three components for data augmentation. We further investigate the utility of our approach for augmenting training data for disease classification and segmentation on image patches from patients with chronic graft-versus-host disease (cGVHD), the leading cause of late non-relapse mortality after allogeneic stem cell transplantation
+\cite{mcneil_improving_2025}.
 
 
 
