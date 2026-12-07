@@ -104,7 +104,135 @@ Ours (P) & .820 $\pm$ .015 & .911 $\pm$ .011 & .499 $\pm$ .037 & .884 $\pm$ .008
 \end{tabular}
 \end{table}
 
-\bibliography{midl-samplebibliography}
 
+
+\subsection{GVVHD AUGMENTATION}
+\paragraph{Augmentation for skin-tone fairness.}
+Without augmentation, our ResNet classifier with an MLP head detects erythema well on lighter
+skin but near chance on darker skin (test AUROC 0.900 on FST I--III vs.\ 0.482 on IV--VI;
+Table~\ref{tab:fst_stratified}). We attribute part of this gap to the training data. Darker skin
+makes up most of the training patches but is half as likely to show erythema (12.3\% vs.\ 24.6\%;
+Appendix Table~\ref{tab:split_counts}), so a classifier can learn ``dark skin $\rightarrow$
+healthy'' as a shortcut. We therefore hypothesize that augmentation that balances erythema
+prevalence across skin tones improves AUROC, especially on darker skin. We further hypothesize
+that our model's pigmentation swaps alone should already help, as in SCCI~\cite{yang_automated_2027},
+which disentangles pigmentation to render the same skin, lesions included, under a different
+skin tone. Finally, adding texture and disease swaps exposes the classifier to more varied
+training data, so we expect it to outperform pigmentation-only swaps and SCCI.
+
+\paragraph{Setup.}
+We estimate each patient's Fitzpatrick group from the median ITA of their healthy patches and
+split at $28^\circ$ into FST I--III (lighter) and IV--VI (darker)~\cite{krutmann_photoprotection_2023}.
+Every arm adds 848 synthetic patches, increasing the training split by 20\%; validation and test
+are never augmented. Balanced sampling follows reweighing~\cite{kamiran2012}. It targets
+$P^*(g,y)=P(g)\,P(y)$, which makes tone and label independent while keeping both marginals.
+Because patches can only be added, cell $(g,y)$ receives $\max(0,\,M\,P(g)P(y)-n_{g,y})$
+patches, where $M$ is set so that the additions total 848. This mostly adds dark erythema and
+light healthy patches and adds no light erythema. Erythema prevalence moves from 24.6\% to 20.2\%
+on lighter skin and from 12.3\% to 17.7\% on darker skin (Appendix Table~\ref{tab:aug_balanced}).
+No count is tuned. Ours~(P) and SCCI recolour a source patch from the other tone group, so every
+added dark-erythema patch is a real lesion rendered on dark skin. Ours~(PTD) instead splits each
+cell's additions equally among pigmentation, texture and disease swaps. We use two controls.
+Duplication adds the same per-cell counts as copies of real patches, which tests rebalancing
+without synthesis. Random sampling recolours 848 fixed source patches using donors drawn from the
+whole training set, which adds data without balancing it (Appendix Table~\ref{tab:aug_random}).
+
+\paragraph{Results.}
+Balanced sampling with our pigmentation swaps gives the best classifier
+(Table~\ref{tab:fst_stratified}). Overall AUROC rises from .810 to .838 and IV--VI AUROC from
+.482 to .605, while I--III AUROC is maintained (.906). Duplication reaches the same IV--VI AUROC
+(.603), so most of the gain on darker skin comes from rebalancing itself. However, duplication
+lowers I--III AUROC to .879, whereas our synthetic patches do not. With the identical plan, SCCI
+lowers AUROC both overall (.763) and on I--III (.834). Contrary to our hypothesis, adding texture
+and disease swaps under balanced sampling does not help darker skin (IV--VI .455). In this arm,
+only a third of the added dark-erythema patches are lesions moved from lighter skin. The rest
+re-texture existing dark lesions or transplant lesions onto healthy dark skin, which we suspect
+weakens the disease signal. Under random sampling, which barely changes prevalence, the more
+varied PTD swaps give the best AUROC overall (.831) and on IV--VI (.564, vs.\ .499 for Ours~(P)
+and .558 for SCCI), consistent with the diversity hypothesis. No augmentation improves
+segmentation. Dice stays within .017 of no augmentation (.889) and is lowest for duplication
+(.873) and random PTD (.872). Finally, the IV--VI estimates rest on 278 test patches from four
+patients, only two with erythema, so they carry wide uncertainty ($\pm$.04).
+
+
+\section{Augmentation details}\label{app:aug}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Patches per split and estimated skin-tone group. Prev.\ is erythema prevalence.
+Patients are given as lighter\,/\,darker, with those having erythema in parentheses. The test
+split has similar prevalence in both groups. The validation split, used for checkpoint
+selection, contains only one darker-skin patient with erythema.}
+\label{tab:split_counts}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrc}
+\toprule
+ & \multicolumn{3}{c}{FST I--III} & \multicolumn{3}{c}{FST IV--VI} & & \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Split & Healthy & Erythema & Prev. & Healthy & Erythema & Prev. & Total & Patients \\
+\midrule
+Train      & 1402 & 458 & 24.6\% & 2087 & 293 & 12.3\% & 4240 & 16\,/\,23 (8\,/\,10) \\
+Validation &  213 & 106 & 33.2\% &  450 &  21 &  4.5\% &  790 & 3\,/\,5 (1\,/\,1) \\
+Test       &  512 & 259 & 33.6\% &  195 &  83 & 29.9\% & 1049 & 5\,/\,4 (3\,/\,2) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Balanced sampling: patches added to each training cell. All balanced arms add the same
+counts. Ours~(P) and SCCI recolour a source from the listed P-swap source cell. Duplication copies
+real patches from the same cell. Ours~(PTD) splits each cell among pigmentation (P), texture (T)
+and disease (D) swaps. T and D keep the cell's tone, and D is used only for erythema, since a
+disease swap always produces erythema.}
+\label{tab:aug_balanced}
+\begin{tabular}{lrrrlccc}
+\toprule
+ & & & & & \multicolumn{3}{c}{Ours (PTD)} \\
+\cmidrule(lr){6-8}
+Cell & Real & Added & After & P-swap source & P & T & D \\
+\midrule
+I--III healthy   & 1402 & 410 & 1812 & IV--VI healthy  & 205 & 205 & -- \\
+I--III erythema  &  458 &   0 &  458 & --              &   0 &   0 &  0 \\
+IV--VI healthy   & 2087 & 232 & 2319 & I--III healthy  & 116 & 116 & -- \\
+IV--VI erythema  &  293 & 206 &  499 & I--III erythema &  69 &  69 & 68 \\
+\midrule
+Total            & 4240 & 848 & 5088 &                 & 390 & 390 & 68 \\
+\midrule
+Prev.\ I--III    & 24.6\% & & 20.2\% & & & & \\
+Prev.\ IV--VI    & 12.3\% & & 17.7\% & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Random sampling: the 848 fixed source patches by cell. Ours~(P) and SCCI apply a
+pigmentation swap to every source, with donors drawn from the whole training set, so the output
+tone is random. Ours~(PTD) splits each cell's sources as shown. Its D swaps decode a healthy patch
+of the source's tone with an erythema patch's disease code. Both arms add 698 healthy and 150
+erythema patches and leave prevalence nearly unchanged.}
+\label{tab:aug_random}
+\begin{tabular}{lrccc}
+\toprule
+ & & \multicolumn{3}{c}{Ours (PTD)} \\
+\cmidrule(lr){3-5}
+Source cell & Sources & P & T & D \\
+\midrule
+I--III healthy  & 310 & 155 & 155 & -- \\
+I--III erythema &  91 &  31 &  30 & 30 \\
+IV--VI healthy  & 388 & 194 & 194 & -- \\
+IV--VI erythema &  59 &  20 &  20 & 19 \\
+\midrule
+Total           & 848 & 400 & 399 & 49 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliography{midl-samplebibliography}
+\appendix
 
 \end{document}
