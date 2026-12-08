@@ -36,72 +36,99 @@ FairDITA ->
 Automated disentangling of lesions  -> we borrow their technique of randomized decolorazation for texture disentanglement, but the idea of disentanglement by compression and having a pigmentation vector is helpful 
 
 
-\begin{table}[H]
-\caption{Disease classification and segmentation performance with 20\%
-training-set augmentation using balanced any-label and random sampling
-strategies, compared with no augmentation and a balanced image duplication
-baseline. SCCI performs pigmentation swaps (P), while our framework
-uses pigmentation, texture, and disease swaps (PTD).
-Fitzpatrick skin types are estimated from patient-level median ITA
-of healthy patches and grouped into I--III ($\mathrm{ITA}>28^\circ$)
-and IV--VI ($\mathrm{ITA}\leq28^\circ$).
-Values denote test-set estimates $\pm$ standard deviation over
-1000 bootstrap resamples of the test patches.
-A matched pigmentation-only comparison is provided in
-Table~\ref{tab:pigmentation_augmentation}.}
-\label{tab:fst_stratified}
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccccc}
-\toprule
-& \multicolumn{3}{c}{\textbf{AUROC}} & \multicolumn{3}{c}{\textbf{Dice}} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-\textbf{Augmentation} & Overall & I--III & IV--VI & Overall & I--III & IV--VI \\
-\midrule
-No Augmentation & .810 $\pm$ .015 & .900 $\pm$ .011 & .482 $\pm$ .040 & .889 $\pm$ .008 & .891 $\pm$ .009 & .883 $\pm$ .016 \\
-\midrule
-\multicolumn{7}{l}{\textit{Balanced augmentation}} \\
-Duplication & .817 $\pm$ .014 & .879 $\pm$ .012 & \textbf{.603} $\pm$ .040 & \underline{.873} $\pm$ .009 & \underline{.876} $\pm$ .010 & \underline{.864} $\pm$ .017 \\
-\cite{scci_yang} (P) & \underline{.763} $\pm$ .016 & \underline{.834} $\pm$ .015 & .527 $\pm$ .039 & .883 $\pm$ .008 & .886 $\pm$ .009 & .873 $\pm$ .016 \\
-Ours (PTD) & .803 $\pm$ .015 & .908 $\pm$ .010 & .455 $\pm$ .042 & .887 $\pm$ .008 & .889 $\pm$ .009 & .880 $\pm$ .015 \\
-\midrule
-\multicolumn{7}{l}{\textit{Random augmentation}} \\
-\cite{scci_yang} (P) & .820 $\pm$ .014 & .895 $\pm$ .012 & \textbf{.558} $\pm$ .036 & .884 $\pm$ .008 & .887 $\pm$ .009 & .873 $\pm$ .016 \\
-Ours (PTD) & \textbf{.831} $\pm$ .014 & .905 $\pm$ .011 & \textbf{.564} $\pm$ .039 & \underline{.872} $\pm$ .009 & \underline{.875} $\pm$ .010 & \underline{.863} $\pm$ .015 \\
-\bottomrule
-\end{tabular}
+\subsection{INPAINGTING}
+% 562 paired references shared by all runs (per run before alignment: try9_soft_dice_hopefully_final_last 562, lama_patch_zero 562, lama_whole 562, cgddi_whole 562)
+% 26 patients; references per patient: min 4, median 16, max 66
+\begin{table}[htbp]
+\floatconts
+  {tab:removal}%
+{\caption{Disease removal on the BioSkin synthetic disease test set (562 cases), showing
+mean $\pm$ SD. \textbf{Bold} and
+\textit{italics} are best and second-best means, respectively,
+where statistically significant by pairwise
+Wilcoxon signed-rank tests on means across subjects,
+with Holm correction across all comparison pairs
+($\alpha=0.05$).}}%
+  {%
+  \small
+  \setlength{\tabcolsep}{3pt}%
+  \renewcommand{\arraystretch}{1.0}%
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+  \toprule
+  \textbf{Region} & \textbf{Metric}
+  & \textbf{Ours} & \textbf{LaMa (Patch)} & \textbf{LaMa (Whole)} & \textbf{cgDDI (Whole)} \\
+  \midrule
+  \multirow{3}{*}{Inside lesion}
+  & LPIPS $\downarrow$
+  & 0.265{\scriptsize$\,\pm\,$0.106} & 0.285{\scriptsize$\,\pm\,$0.110} & \textbf{0.245}{\scriptsize$\,\pm\,$0.0753} & 0.496{\scriptsize$\,\pm\,$0.141} \\
+  & $L_1$ $\downarrow$
+  & 0.0412{\scriptsize$\,\pm\,$0.0172} & 0.0445{\scriptsize$\,\pm\,$0.0338} & \textbf{0.0324}{\scriptsize$\,\pm\,$0.0118} & 0.0889{\scriptsize$\,\pm\,$0.0519} \\
+  & GMSD $\downarrow$
+  & \textbf{0.0659}{\scriptsize$\,\pm\,$0.0362} & 0.0952{\scriptsize$\,\pm\,$0.0411} & \textit{0.0888}{\scriptsize$\,\pm\,$0.0362} & 0.130{\scriptsize$\,\pm\,$0.0593} \\
+  \midrule
+  \multirow{3}{*}{Whole image}
+  & LPIPS $\downarrow$
+  & 0.201{\scriptsize$\,\pm\,$0.0741} & 0.191{\scriptsize$\,\pm\,$0.123} & \textbf{0.159}{\scriptsize$\,\pm\,$0.0805} & 0.432{\scriptsize$\,\pm\,$0.135} \\
+  & $L_1$ $\downarrow$
+  & 0.0382{\scriptsize$\,\pm\,$0.0147} & \textit{0.0290}{\scriptsize$\,\pm\,$0.0341} & \textbf{0.0196}{\scriptsize$\,\pm\,$0.0115} & 0.0710{\scriptsize$\,\pm\,$0.0422} \\
+  & GMSD $\downarrow$
+  & \textbf{0.0535}{\scriptsize$\,\pm\,$0.0288} & 0.0785{\scriptsize$\,\pm\,$0.0393} & \textit{0.0730}{\scriptsize$\,\pm\,$0.0342} & 0.118{\scriptsize$\,\pm\,$0.0523} \\
+  \bottomrule
+  \end{tabular*}%
+  }
 \end{table}
 
-\begin{table}[H]
-\caption{Matched comparison of pigmentation-only augmentation (P)
-using SCCI and our framework, with 20\% training-set augmentation
-under balanced any-label and random sampling strategies.
-Both methods use the same sampling strategy and augmentation budget.
-Fitzpatrick skin-type groupings and bootstrap statistics follow
-Table~\ref{tab:fst_stratified}.}
-\label{tab:pigmentation_augmentation}
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccccc}
-\toprule
-& \multicolumn{3}{c}{\textbf{AUROC}} & \multicolumn{3}{c}{\textbf{Dice}} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-\textbf{Augmentation} & Overall & I--III & IV--VI & Overall & I--III & IV--VI \\
-\midrule
-No Augmentation & .810 $\pm$ .015 & .900 $\pm$ .011 & .482 $\pm$ .040 & .889 $\pm$ .008 & .891 $\pm$ .009 & .883 $\pm$ .016 \\
-\midrule
-\multicolumn{7}{l}{\textit{Balanced augmentation}} \\
-Duplication & .817 $\pm$ .014 & .879 $\pm$ .012 & \textbf{.603} $\pm$ .040 & \underline{.873} $\pm$ .009 & \underline{.876} $\pm$ .010 & \underline{.864} $\pm$ .017 \\
-\cite{scci_yang} (P) & \underline{.763} $\pm$ .016 & \underline{.834} $\pm$ .015 & .527 $\pm$ .039 & .883 $\pm$ .008 & .886 $\pm$ .009 & .873 $\pm$ .016 \\
-Ours (P) & \textbf{.838} $\pm$ .014 & .906 $\pm$ .010 & \textbf{.605} $\pm$ .038 & .883 $\pm$ .008 & .889 $\pm$ .009 & .865 $\pm$ .016 \\
-\midrule
-\multicolumn{7}{l}{\textit{Random augmentation}} \\
-\cite{scci_yang} (P) & .820 $\pm$ .014 & .895 $\pm$ .012 & \textbf{.558} $\pm$ .036 & .884 $\pm$ .008 & .887 $\pm$ .009 & .873 $\pm$ .016 \\
-Ours (P) & .820 $\pm$ .015 & .911 $\pm$ .011 & .499 $\pm$ .037 & .884 $\pm$ .008 & .890 $\pm$ .009 & .866 $\pm$ .016 \\
-\bottomrule
-\end{tabular}
+\begin{table}[htbp]
+\floatconts
+  {tab:removal_sig}%
+  {\caption{All pairwise comparisons behind Table~\ref{tab:removal} (A -- B; negative: A better). $\Delta$: mean per-image difference, 95\% CI from a bootstrap over patients. HL: Hodges--Lehmann shift of the per-patient differences (the tested effect). $n$: patients with a non-zero difference. $p$: two-sided Wilcoxon signed-rank test on per-patient mean differences ($n$ = 26 patients), Holm-corrected over the 6 pairwise comparisons of each row, $\alpha = 0.05$.}}%
+  {%
+  \small
+  \setlength{\tabcolsep}{3pt}%
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrrr@{}}
+  \toprule
+  \textbf{Region} & \textbf{Metric} & \textbf{A -- B} & $\boldsymbol{\Delta}$ & \textbf{95\% CI} & \textbf{HL} & $\boldsymbol{n}$ & $\boldsymbol{p}$ \\
+  \midrule
+  \multirow{18}{*}{Inside lesion} & \multirow{6}{*}{LPIPS $\downarrow$} & Ours -- LaMa (Patch) & $-0.0200$ & $[-0.0354,\ -0.00298]$ & $-0.0158$ & 26 & 0.105 \\
+   &  & Ours -- LaMa (Whole) & $0.0195$ & $[0.00477,\ 0.0356]$ & $0.0268$ & 26 & 0.003 \\
+   &  & Ours -- cgDDI (Whole) & $-0.231$ & $[-0.252,\ -0.206]$ & $-0.227$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- LaMa (Whole) & $0.0395$ & $[0.0339,\ 0.0462]$ & $0.0391$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- cgDDI (Whole) & $-0.211$ & $[-0.225,\ -0.194]$ & $-0.207$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Whole) -- cgDDI (Whole) & $-0.250$ & $[-0.263,\ -0.236]$ & $-0.248$ & 26 & $<\!0.001$ \\
+   & \multirow{6}{*}{$L_1$ $\downarrow$} & Ours -- LaMa (Patch) & $-0.00330$ & $[-0.00732,\ 0.000553]$ & $-0.00274$ & 26 & 0.280 \\
+   &  & Ours -- LaMa (Whole) & $0.00881$ & $[0.00578,\ 0.0122]$ & $0.00960$ & 26 & $<\!0.001$ \\
+   &  & Ours -- cgDDI (Whole) & $-0.0477$ & $[-0.0542,\ -0.0420]$ & $-0.0478$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- LaMa (Whole) & $0.0121$ & $[0.00994,\ 0.0151]$ & $0.0115$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- cgDDI (Whole) & $-0.0444$ & $[-0.0513,\ -0.0383]$ & $-0.0432$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Whole) -- cgDDI (Whole) & $-0.0565$ & $[-0.0629,\ -0.0514]$ & $-0.0568$ & 26 & $<\!0.001$ \\
+   & \multirow{6}{*}{GMSD $\downarrow$} & Ours -- LaMa (Patch) & $-0.0293$ & $[-0.0337,\ -0.0245]$ & $-0.0268$ & 26 & $<\!0.001$ \\
+   &  & Ours -- LaMa (Whole) & $-0.0228$ & $[-0.0272,\ -0.0182]$ & $-0.0207$ & 26 & $<\!0.001$ \\
+   &  & Ours -- cgDDI (Whole) & $-0.0638$ & $[-0.0700,\ -0.0568]$ & $-0.0637$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- LaMa (Whole) & $0.00642$ & $[0.00554,\ 0.00736]$ & $0.00590$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- cgDDI (Whole) & $-0.0345$ & $[-0.0388,\ -0.0303]$ & $-0.0334$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Whole) -- cgDDI (Whole) & $-0.0409$ & $[-0.0451,\ -0.0367]$ & $-0.0397$ & 26 & $<\!0.001$ \\
+  \midrule
+  \multirow{18}{*}{Whole image} & \multirow{6}{*}{LPIPS $\downarrow$} & Ours -- LaMa (Patch) & $0.0101$ & $[-0.00115,\ 0.0216]$ & $0.0122$ & 26 & 0.165 \\
+   &  & Ours -- LaMa (Whole) & $0.0420$ & $[0.0335,\ 0.0514]$ & $0.0439$ & 26 & $<\!0.001$ \\
+   &  & Ours -- cgDDI (Whole) & $-0.231$ & $[-0.248,\ -0.211]$ & $-0.229$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- LaMa (Whole) & $0.0319$ & $[0.0264,\ 0.0386]$ & $0.0301$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- cgDDI (Whole) & $-0.241$ & $[-0.257,\ -0.222]$ & $-0.235$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Whole) -- cgDDI (Whole) & $-0.273$ & $[-0.287,\ -0.257]$ & $-0.270$ & 26 & $<\!0.001$ \\
+   & \multirow{6}{*}{$L_1$ $\downarrow$} & Ours -- LaMa (Patch) & $0.00917$ & $[0.00491,\ 0.0132]$ & $0.00946$ & 26 & 0.005 \\
+   &  & Ours -- LaMa (Whole) & $0.0186$ & $[0.0155,\ 0.0220]$ & $0.0188$ & 26 & $<\!0.001$ \\
+   &  & Ours -- cgDDI (Whole) & $-0.0328$ & $[-0.0383,\ -0.0276]$ & $-0.0321$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- LaMa (Whole) & $0.00940$ & $[0.00729,\ 0.0124]$ & $0.00851$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- cgDDI (Whole) & $-0.0420$ & $[-0.0473,\ -0.0370]$ & $-0.0414$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Whole) -- cgDDI (Whole) & $-0.0514$ & $[-0.0563,\ -0.0474]$ & $-0.0508$ & 26 & $<\!0.001$ \\
+   & \multirow{6}{*}{GMSD $\downarrow$} & Ours -- LaMa (Patch) & $-0.0250$ & $[-0.0291,\ -0.0210]$ & $-0.0232$ & 26 & $<\!0.001$ \\
+   &  & Ours -- LaMa (Whole) & $-0.0194$ & $[-0.0234,\ -0.0156]$ & $-0.0180$ & 26 & $<\!0.001$ \\
+   &  & Ours -- cgDDI (Whole) & $-0.0644$ & $[-0.0699,\ -0.0584]$ & $-0.0657$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- LaMa (Whole) & $0.00558$ & $[0.00482,\ 0.00641]$ & $0.00516$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Patch) -- cgDDI (Whole) & $-0.0394$ & $[-0.0429,\ -0.0357]$ & $-0.0388$ & 26 & $<\!0.001$ \\
+   &  & LaMa (Whole) -- cgDDI (Whole) & $-0.0450$ & $[-0.0485,\ -0.0412]$ & $-0.0447$ & 26 & $<\!0.001$ \\
+  \bottomrule
+  \end{tabular*}%
+  }
 \end{table}
 
 
@@ -154,6 +181,82 @@ segmentation. Dice stays within .017 of no augmentation (.889) and is lowest for
 (.873) and random PTD (.872). Finally, the IV--VI estimates rest on 278 test patches from four
 patients, only two with erythema, so they carry wide uncertainty ($\pm$.04).
 
+\section{INPAINING DRAFT}
+\begin{figure}[htbp]
+\centering
+
+\includegraphics[
+    width=\linewidth,
+    trim={4cm 5.5cm 4cm 2cm},
+    clip
+]{figures/MIDL_Figs/inpainting.pdf}
+\caption{Disease removal on BioSkin test set where our method is between 40 and 60th L1 percentile. Disease mask outined. Our model removes disease coloration and preserves skin creases.}
+\label{fig:inpainting}
+
+\begingroup
+\makeatletter
+\def\@captype{table}
+\makeatother
+
+\caption{Disease removal on the BioSkin synthetic disease test set,
+showing mean $\pm$ SD. \textbf{Bold} and \textit{italics} are best
+and second-best means, respectively, where statistically significant
+by pairwise Wilcoxon signed-rank tests on per-patient means, with
+Holm--Bonferroni correction across the 6 method pairs of each metric
+($\alpha=0.05$).}
+\label{tab:removal}
+
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.0}
+\newcommand{\sd}[1]{{\scriptsize$\pm$#1}}
+
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Inside lesion}}
+& \multicolumn{3}{c}{\textbf{Whole image}} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+\textbf{Method}
+& LPIPS $\downarrow$
+& $L_1$ $\downarrow$
+& GMSD $\downarrow$
+& LPIPS $\downarrow$
+& $L_1$ $\downarrow$
+& GMSD $\downarrow$ \\
+\midrule
+Ours
+& 0.265\sd{0.106}
+& 0.0412\sd{0.0172}
+& \textbf{0.0659}\sd{0.0362}
+& 0.201\sd{0.0741}
+& 0.0382\sd{0.0147}
+& \textbf{0.0535}\sd{0.0288} \\
+LaMa (Patch)
+& 0.285\sd{0.110}
+& 0.0445\sd{0.0338}
+& 0.0952\sd{0.0411}
+& 0.191\sd{0.123}
+& \textit{0.0290}\sd{0.0341}
+& 0.0785\sd{0.0393} \\
+LaMa (Whole)
+& \textbf{0.245}\sd{0.0753}
+& \textbf{0.0324}\sd{0.0118}
+& \textit{0.0888}\sd{0.0362}
+& \textbf{0.159}\sd{0.0805}
+& \textbf{0.0196}\sd{0.0115}
+& \textit{0.0730}\sd{0.0342} \\
+cgDDI (Whole)
+& 0.496\sd{0.141}
+& 0.0889\sd{0.0519}
+& 0.130\sd{0.0593}
+& 0.432\sd{0.135}
+& 0.0710\sd{0.0422}
+& 0.118\sd{0.0523} \\
+\bottomrule
+\end{tabular*}
+
+\endgroup
+\end{figure}
 
 \section{Augmentation details}\label{app:aug}
 
