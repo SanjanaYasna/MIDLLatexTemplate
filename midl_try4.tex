@@ -54,7 +54,7 @@
 \Name{Gaurav Rudravaram} \orcid{https://orcid.org/0009-0001-9087-462X} \Email{gaurav.rudravaram@Vanderbilt.Edu} \\
 \Name{Trent Schwartz} \orcid{https://orcid.org/0009-0006-1332-5762} \Email{trent.schwartz.1@Vanderbilt.Edu} \\
 \Name{Andrew McNeil} \orcid{https://orcid.org/0000-0003-1496-9691} \Email{andrew.mcneil@vumc.org} \\
-\Name{Bohan Jiang} \orcid{https://orcid.org/0000-0003-1496-9691} \Email{"Jiang, Bohan" <bohan.jiang@vanderbilt.edu>} \\
+\Name{Bohan Jiang} \textbf{ORCID MISSING} \Email{bohan.jiang@vanderbilt.edu} \\
 \Name{Eric Tkaczyk} \orcid{0000-0002-2850-4740} \Email{eric.tkaczyk@vumc.org}\\
 \Name{Bennett Landman} \orcid{0000-0001-5733-2127} \Email{bennett.landman@vanderbilt.edu}
 }
@@ -87,7 +87,8 @@ diseases as well as diverse skin tones \cite{daneshjou_disparities_2022}.
         trim={0cm 7cm 0cm 4cm},
         clip
     ]{figures/MIDL_Figs/problem_fig.pdf}
-    \caption{(a) A disease classifier for cGVHD underperforms on darker skin due to fewer disease samples on darker skin in training data. (b) Inpainting-based disease removal, which replaces lesion regions with surrounding skin, is used in data augmentation but can disrupt skin appearance, motivating disease removal that preserves underlying skin characteristics.}
+    \caption{(a) A disease classifier for chronic graft-versus-host
+    disease (cGVHD) underperforms on darker skin due to fewer disease samples on darker skin in training data. (b) Inpainting-based disease removal, which replaces lesion regions with surrounding skin, is used in data augmentation but can disrupt skin appearance, motivating disease removal that preserves underlying skin characteristics.}
     \label{fig:problem}
 \end{figure}
 
@@ -140,9 +141,7 @@ three components. Our contributions are:
     disentanglement and demonstrate controllable image synthesis.
 
     \item Evaluation of data augmentation strategies for
-    classification and segmentation in chronic graft-versus-host
-    disease (cGVHD) against existing pigmentation-based
-    augmentation \cite{scci_yang}.
+    classification and segmentation in cGVHD against existing pigmentation-only augmentation \cite{scci_yang}.
 \end{itemize}
 \FloatBarrier
 \section{Framework}
@@ -151,10 +150,18 @@ three components. Our contributions are:
     \centering
     \includegraphics[
         width=\textwidth,
-        trim={0cm 5.5cm 0cm 5cm},
+        trim={0cm 5.5cm 0.5cm 5cm},
         clip
     ]{figures/MIDL_Figs/architecture_fig.pdf}
-    \caption{Model is trained to reconstruct the input $X$, with $\hat{X}$ as the reconstruction. During lesion transplant, $x_h$ is a healthy patch, which is transformed to a diseased patch $x'$ by adding the model's disease residual.}
+    \caption{Model forward pass from left to right to reconstruct
+    the input $X$: (1) encode the three disentangled latent representations
+    (Fig.~\ref{fig:disentangle}a and b); (2) reconstruct healthy
+    skin from texture and pigmentation; (3) add disease appearance
+    to obtain the full reconstruction $\hat{X}$. During lesion
+    transplantation, a healthy patch $x_h$ is transformed into
+    a diseased patch $x'$ by adding a learned disease residual,
+    providing additional reconstruction and
+    disentanglement supervision (Fig.~\ref{fig:disentangle}c).}
     \label{fig:architecture}
 \end{figure}
 The network uses three encoders to learn three representations: a skin map $T$ meant to capture high-frequency texture details, a pigmentation vector $P$, and a disease map $Dis$ capturing disease-related changes relative to the healthy baseline (Fig.~\ref{fig:architecture}). Motivated by the idea of disentangling disease by modeling it as a change upon underlying skin, we encourage $D(T,P)$ to approximate the underlying healthy skin of a patch and generate a healthy baseline. Then, the disease representation $Dis$ generates an RGB residual from its map to reconstruct back to the original input patch (Fig.~\ref{fig:architecture}).
@@ -203,7 +210,7 @@ The network uses three encoders to learn three representations: a skin map $T$ m
 
 % \noindent $\mathbf{d}_i$ is the disease encoding of diseased input image $i$, $\mathbf{d}_p$ is the representation of a diseased patch with coverage within 20\% of the input, and $\mathbf{d}_a$ is the representation of a healthy patch  (Fig ~\ref{fig:disentangle}a). $\tau$ is the temperature parameter.
 
-Both disentanglement objectives can be regularized with the supervised contrastive loss~\cite{khosla_supervised_nodate} as:
+Both disentanglement objectives can be regularized with the supervised contrastive loss ~\cite{khosla_supervised_2020} as:
 \begin{equation}
 \mathcal{L}_{\mathrm{con}} = -\sum_{i\in\mathcal{I}} \log
 \frac{\exp(\mathbf{z}_i^\top \mathbf{z}_i^{+} / \tau)}{\exp(\mathbf{z}_i^\top \mathbf{z}_i^{+} / \tau)
@@ -216,7 +223,7 @@ For $Dis$, the anchor is the disease encoding $\mathbf{d}_i$ from a diseased ima
 \subsection{Disease Residual}
 \label{sec:disease_residual}
 $D(T, P)$ gives the reconstruction that is meant to be the ``healthy'' version of
-the input. $Dis$, disentangled via \eqref{eq:constractive}, modulates the
+the input. $Dis$, disentangled via \ref{eq:contrastive}, modulates the
 decoder features $F$ that produce $D(T, P)$ with FiLM (Feature-wise Linear Modulation) (Fig.~\ref{fig:architecture}, \cite{perez_film_2018}). Then, a residual head $H$
 outputs four channels: the first channel, $G$, for disease localization, passed
 through a sigmoid activation, and the other three, $R$, give the RGB change meant
@@ -227,7 +234,7 @@ the final reconstruction $\hat{X}$:
 \hat{X} = \operatorname{clip}\big(D(T, P) + \sigma(G) \odot \tanh(R),\; 0,\; 1\big).
 \label{eq:disease_residual}
 \end{equation}
-$H$ is trained with a binary cross-entropy loss with logits on $\sigma(G)$ against the lesion mask.
+$H$ is trained with a binary cross-entropy loss with logits on $\sigma(G)$ against the ground-truth disease mask.
 
 \subsection{Skin Decolorization and Consistency with Disease Injection}
 % Prior to being passed into the texture encoder, the input patch
@@ -236,7 +243,7 @@ $H$ is trained with a binary cross-entropy loss with logits on $\sigma(G)$ again
 % $[0,1]^3 \rightarrow [0,1]$. By suppressing pigmentation information
 % in the texture encoder input, $T$ is effectively disentangled from $P$. However, disease-related texture changes are still present in the decolorized input, and we don't have ground-truth healthy baseline photos and therefore we cannot directly disentangle disease from texture.
 
-Before entering the texture encoder, each patch undergoes randomized decolorization~\cite{yang_automated_2027} through a monotonic pixel-wise transformation mapping as $[0,1]^3 \rightarrow [0,1]$. Since pigmentation is carried mostly by color, this limits the pigmentation information available to $T$ and separates $T$ from $P$. Decolorization does not remove disease-related texture, and without ground-truth healthy images of each lesion, we cannot separate disease from texture directly.
+Before entering the texture encoder, each patch undergoes randomized decolorization through a monotonic pixel-wise transformation mapping $[0,1]^3 \rightarrow [0,1]$ as done in ~\cite{scci_yang}. Since pigmentation is only a $\mathbb{R}^{32}$ vector (Fig ~\ref{fig:architecture}) and decolorization removes pigmentation information available to $T$, $T$ from $P$ are effectively disentangled. Decolorization does not remove disease-related texture, and without ground-truth healthy images of each lesion, we cannot separate disease from texture directly.
 
 % Instead, we use the disease residual from diseased patches to add to a healthy patch to construct synthetic paired healthy and diseased patches (Fig ~\ref{fig:architecture}). Given a healthy patch $x_h$ and a disease residual $\Delta X_d$ from another patch, we add inject this
 % residual onto $x_h$ to obtain a synthetic diseased patch
@@ -262,7 +269,7 @@ Before entering the texture encoder, each patch undergoes randomized decolorizat
 % from encoding disease-related appearance changes, although its
 % effectiveness depends on how effectively $Dis$ learns disease appearance.
 
-Instead, we use the disease residual from diseased patches to add to a healthy patch to construct synthetic paired healthy and diseased patches (Fig.~\ref{fig:architecture}). Given a healthy patch $x_h$ and a disease residual $\Delta X_d$ from another patch, we form a synthetic diseased patch $x'= \operatorname{clip}(x_h + s\Delta x_d, 0, 1)$ where $s \sim \mathcal{U}(0.5, 1.5)$ varies disease intensity and $\Delta x_d$ is randomly rotated and flipped for diversity. Since the underlying healthy skin is known, we require the healthy baseline reconstructed from $x'$ to match $x_h$. Furthermore, we encourage disease invariance in $T$ and $P$ by minimizing the normalized squared $L_2$ distance between their representations before and after disease injection (Fig.~\ref{fig:disentangle}(c)). For texture, this is formulated as
+Instead, we use the disease residual from diseased patches to add to a healthy patch to construct synthetic paired healthy and diseased patches (Fig.~\ref{fig:architecture}). Given a healthy patch $x_h$ and a disease residual $\Delta x_d$ from another patch, we form a synthetic diseased patch $x'= \operatorname{clip}(x_h + s\Delta x_d, 0, 1)$ where $s \sim \mathcal{U}(0.5, 1.5)$ varies disease intensity and $\Delta x_d$ is randomly rotated and flipped for diversity. Since the underlying healthy skin is known, we require the healthy baseline reconstructed from $x'$ to match $x_h$. Furthermore, we encourage disease invariance in $T$ and $P$ by minimizing the normalized squared $L_2$ distance between their representations before and after disease injection (Fig.~\ref{fig:disentangle}(c)). For texture, this is formulated as
 \begin{equation}
 \mathcal{L}_{T} =
 \frac{\|T'-T_h\|_2^2}
@@ -271,9 +278,13 @@ Instead, we use the disease residual from diseased patches to add to a healthy p
 where $T'$ and $T_h$ are the texture representations of $x'$ and $x_h$ and $\epsilon = 10^{-6}$. With $\mathcal{L}_P$ defined analogously, this term discourages $T$ and $P$ from encoding disease appearance, but only to the extent that $\Delta x_d$ captures it.
 
 \subsection{Reconstruction Loss}
-For an input patch $X$, the model outputs a full reconstruction $\hat{X}$ and a
-healthy baseline $B = D(T,P)$ (Fig.~\ref{fig:architecture}). All image comparisons use $\mathcal{R}(A, X) = \tfrac{1}{2}\left[L_1(A,X) + \operatorname{LPIPS}(A,X)\right]$,
-which combines pixel-wise L1 with LPIPS (Learned Perceptual Image Patch Similarity) \cite{zhang_unreasonable_2018} for perceptual fidelity.
+For an input patch $X$, the model outputs reconstruction
+$\hat{X}$ and a healthy baseline $B=D(T,P)$
+(Fig.~\ref{fig:architecture}). All image comparisons between output $A$
+and $X$ use $\mathcal{R}(A,X)=\tfrac{1}{2}[L_1(A,X)+\operatorname{LPIPS}(A,X)]$,
+which combines pixel-wise $L_1$ with LPIPS (Learned Perceptual
+Image Patch Similarity) \cite{zhang_unreasonable_2018} for
+perceptual fidelity.
 The reconstruction loss $\mathcal{L}_{\mathrm{rec}}$ is
 \begin{equation}
 \label{eq:rec}
@@ -285,18 +296,17 @@ The reconstruction loss $\mathcal{L}_{\mathrm{rec}}$ is
 \tfrac{1}{2}\,L_1^{w}(B, X) & \text{if } X \text{ is diseased}
 \end{cases}}_{\text{reconstruction where healthy}}
 \end{equation}
-A healthy patch has no
-disease to remove, so its baseline $B$ must reproduce it too. For a diseased patch,
-the $B$ should match the input wherever the skin is healthy but is free to
-differ under the lesion. Therefore, $L_1^{w}$ is an
-$L_1$ loss with per-pixel weights $w = 1 - \sigma(G)$,
-normalized by $\sum w$, where $\sigma(G)$ is the model's predicted disease probability map
-(Sec.~\ref{sec:disease_residual}).
-Therefore, pixels the model considers healthy ($\sigma(G) \approx 0$) are supervised,
-and where $\sigma(G) \approx 1$ is not. 
-There is an optional tone regularizer that
-minimizes the $L_1$ distance between the mean RGB of $B$
-within the annotated lesion and that of $X$ outside the lesion, to encourage healthy skin coloration.
+A healthy patch has no disease to remove, so its baseline $B$
+must also reconstruct $X$. For a diseased patch, $B$ should
+match the input wherever the skin is healthy but is free to
+differ under the predicted disease area. Therefore, $L_1^{w}$ is an $L_1$ loss
+with per-pixel weights $w=1-\sigma(G)$, normalized by $\sum w$,
+where $\sigma(G)$ is the predicted disease probability map
+(Sec.~\ref{sec:disease_residual}). This gives greater reconstruction
+supervision to pixels predicted as healthy and less to those
+predicted as diseased. An optional tone regularizer minimizes the $L_1$ distance between
+the mean RGB of $B$ within the annotated lesion and that of $X$
+outside the lesion to encourage healthy skin coloration.
 
 \section{Experiments and Results}
 We evaluate our framework through three research questions:
@@ -307,7 +317,7 @@ We evaluate our framework through three research questions:
 Does our model learn disease appearance and remove disease while preserving skin structure better than inpainting methods?
 
 \item \textbf{Feature Disentanglement (Q2, Section~\ref{sec:swaps}):}
-Does swapping individual representations preserve the other factors?
+Does swapping individual representations preserve the other appearance factors?
 
 \item \textbf{Data Augmentation Utility (Q3, Section~\ref{sec:augmentation}):}
 Can our framework generate synthetic data that improves disease
@@ -317,7 +327,7 @@ prediction across skin tones in cGVHD?
 
 
 \noindent\textbf{Datasets.} To answer Q1, we generate synthetic disease from extracted skin patches from the publicly available 11K Hands dataset \cite{afifi_11k_2019}. That way, we have pixel-aligned healthy references for evaluating disease removal against inpainting models. We simulate disease by locally modifying hemoglobin and blood oxygenation using BioSkin \cite{bioskin} to get disease discoloration, with additional disease
-texture added such as cracking and skin roughness. The resulting dataset contains 27,633 patches from 172 subjects, 30\% of which are diseased. To answer Q2 and Q3, we use a cGVHD dataset from NIH \textbf{CITE OR WHAT ??} with expert-annotated
+texture added such as cracking and skin roughness. The resulting dataset contains 27,633 patches from 172 subjects, 30\% of which are diseased. To answer Q2 and Q3, we use a cGVHD dataset from NIH \textbf{CITE OR GRANT/IRB NUM ??} with expert-annotated
  masks of active epidural disease, where we observe lower classification performance
 on darker skin tones (see Fig.~\ref{tab:fst_stratified}, No Augmentation). We excluded regions with uncertain disease. The dataset comprises 6,079 expert-annotated patches from 56 patients and 4,224 unannotated patches
 from 170 patients. For both datasets, we use MediaPipe
@@ -329,7 +339,7 @@ tabulated results are reported on the respective held-out test sets. For unlabel
 
 \subsection{Structure-Preserving Disease Removal}
 \label{sec:removal}
-We compare the healthy baseline generated by our model to those of the inpainting models Simple LaMA \cite{suvorov_resolution-robust_2022} and Kandinsky 2.2 (termed Kandinsky) \cite{razzhigaev_kandinsky_2023}, as both are seen in dermatological synthetic image synthesis papers \cite{kim_diffusion-based_2025, narges_controllable_2026}. The inpainting models are provided the lesion mask. Our model predicts the lesion area to remove. We give LaMA both the entire hand and just the patch as context, while we only show results for the whole hand for Kandinsky since the model keeps on generating artifacts. We evaluate on L1 and LPIPS for reconstruction fidelity, and GMSD (Gradient-Magnitude Similarity Deviation) to evaluate preservation of edges and local structures \cite{xue_gradient_nodate}. 
+We compare the healthy baseline generated by our model to those of the inpainting models Simple LaMA \cite{suvorov_resolution-robust_2022} and Kandinsky 2.2 (termed Kandinsky) \cite{razzhigaev_kandinsky_2023}, as both are seen in dermatological synthetic image synthesis papers \cite{kim_diffusion-based_2025, narges_controllable_2026}. The inpainting models are provided the lesion mask. Our model predicts the lesion area to remove. We give LaMA both the entire hand and just the patch as context, while we only show results for the whole hand for Kandinsky since the model keeps on generating artifacts. We evaluate on L1 and LPIPS for reconstruction fidelity, and GMSD (Gradient-Magnitude Similarity Deviation) to evaluate preservation of edges and local structures \cite{xue_gradient_noupdate}. 
 \begin{figure}[H]
 \centering
 \includegraphics[
@@ -356,7 +366,7 @@ practice would be more limited because it depends on the accuracy of another mod
 \floatconts
   {tab:removal}%
   {\caption{Disease removal on the BioSkin synthetic disease test set,
-  showing mean $\pm$ SD. \textbf{Bold} and \textit{italics} are best
+  showing mean $\pm$ SD for 562 paired diseased and healthy patches. \textbf{Bold} and \textit{italics} are best
   and second-best means, respectively, where statistically significant
   by pairwise Wilcoxon signed-rank tests on per-patient means, with
   Holm--Bonferroni correction across the 6 method pairs of each metric
@@ -430,15 +440,24 @@ $\frac{1-S(D_s,R)}{(1-S(D_s,R))+(1-S(D_s,D))}$,
 where $S$ is the structure component of SSIM
 \cite{xue_gradient_nodate} and ITA (Individual Typology Angle)
 estimates skin tone \cite{jung_skin_2024}. We expect ratios
-close to 1 for swapped representations (similarity to the donor) and
-0 for unchanged representations (similarity to the recipient).
+close to 1 for swapped representations (similarity to the donor)
+and 0 for unchanged representations (similarity to the recipient).
 Both ratios are computed outside lesion regions, as without
 ground-truth healthy counterparts, we cannot distinguish underlying
-healthy skin characteristics from disease-related changes. To evaluate if disease localization is maintained after swapping, we compute the color difference between the full reconstruction and its healthy baseline in CIELAB color space. We threshold this difference at $\Delta E>2.3$, the minimum perceptible color difference
-\cite{mahy_evaluation_1994}, against the recipient's healthy baseline reconstruction. We then compute Dice (termed Visible Dice) against the recipient's lesion mask for
-pigmentation and texture swaps, and the donor's for disease swaps.
-We expect visible Dice to remain high across all swaps to
-indicating disease preservation.
+healthy skin characteristics from disease-related changes.
+We therefore evaluate 934 test pairs from 9 patients (excluding
+patches without skin outside the lesion), selecting donors from
+different patients with an ITA difference of at least $10^\circ$.
+
+To evaluate disease localization after swapping, we threshold
+the CIELAB color difference between the full reconstruction and
+its healthy baseline at $\Delta E>2.3$, the minimum perceptible
+color difference \cite{mahy_evaluation_1994}. We compute Dice
+(termed Visible Dice) against the recipient's lesion mask for
+pigmentation and texture swaps (N = 227, 
+5 patients), and the donor's for disease swaps (all 934 pairs).
+We expect Visible Dice to remain high across swaps, indicating
+preserved disease localization.
 
 Table~\ref{tab:try9_nodrop_notcons_factor_swaps} supports our
 expectations, with pigmentation and texture ratios closer to 1
@@ -530,11 +549,14 @@ texture, and disease swaps (PTD) under both sampling strategies, measuring
 classification performance using ResNet 18 \cite{resnet18} and segmentation performance
 using Dice from an nnU-Net \cite{isensee_nnu-net_2021}.
 \begin{table}[H]
-\caption{Classification and segmentation on cGVHD test set.
+\caption{Classification ($N=1{,}049$ patches, 9 patients) and
+segmentation ($N=342$ diseased patches, 5 patients) on the cGVHD test set.
 P: pigmentation swaps; PTD: pigmentation, texture, and disease swaps.
-Values denote test-set AUROC and mean per-patch Dice $\pm$ standard deviation
-over 10{,}000 resamples. \textbf{Bold} and \underline{underlined} values are statistically significantly higher and lower
-than No Augmentation, respectively ($p<0.05$ in two-sided paired bootstrap test).}
+Values denote AUROC and mean per-patch Dice $\pm$ SD over
+10{,}000 bootstrap resamples. \textbf{Bold} and \underline{underlined}
+values indicate significant increases and decreases relative to
+No Augmentation, respectively ($p<0.05$, two-sided paired
+bootstrap test).}
 \label{tab:fst_stratified}
 \centering
 \small
