@@ -1,0 +1,619 @@
+\documentclass{midl} % Include author names
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{siunitx}
+\usepackage{placeins}
+\usepackage[table]{xcolor}
+% The following packages will be automatically loaded:
+% jmlr, amsmath, amssymb, natbib, graphicx, url, algorithm2e
+% ifoddpage, relsize and probably more
+% make sure they are installed with your latex distribution
+\usepackage{mwe} % to get dummy images
+\raggedbottom
+
+% --- Float / caption spacing ---------------------------------------------
+% jmlr.cls hard-codes \vskip 10pt above every caption (ignoring
+% \abovecaptionskip) and typesets multi-line captions in a list with
+% default \topsep, which adds extra space between figure and caption.
+% Redefine it so the skips below are actually used.
+\makeatletter
+\long\def\@makecaption#1#2{%
+  \vskip\abovecaptionskip
+  \setbox\@tempboxa\hbox{#1: #2}%
+  \ifdim \wd\@tempboxa >\hsize
+    \begin{list}{#1:}{%
+      \settowidth{\labelwidth}{#1:}%
+      \setlength{\leftmargin}{\labelwidth}%
+      \addtolength{\leftmargin}{\labelsep}%
+      \setlength{\topsep}{0pt}%
+      \setlength{\partopsep}{0pt}%
+      \setlength{\parsep}{0pt}%
+      \setlength{\itemsep}{0pt}%
+    }\item #2\end{list}\par
+  \else
+    \hbox to\hsize{\hfil\box\@tempboxa\hfil}%
+  \fi
+  \vskip\belowcaptionskip}
+\makeatother
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+\setlength{\textfloatsep}{0pt}
+\setlength{\floatsep}{0pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt} % space around [H] floats
+
+\jmlrvolume{-- Under Review}
+\jmlryear{2027}
+\jmlrworkshop{Full Paper -- MIDL 2027 submission}
+\editors{Under Review for MIDL 2027}
+
+\title[Short Title]{Skin-Preserving Data Augmentation in Dermatology with Disentangled Latent Factors}
+\midlauthor{
+\Name{Sanjana Yasna} \orcid{0009-0007-2899-9660} \Email{sanjana.yasna@vanderbilt.edu}\\
+\Name{Yimeng Dou} \orcid{0000-0003-2202-6263} \Email{yimeng.dou@vanderbilt.edu}\\
+\Name{Gaurav Rudravaram} \orcid{0009-0001-9087-462X} \Email{gaurav.rudravaram@Vanderbilt.Edu} \\
+\Name{Trent Schwartz} \orcid{0009-0006-1332-5762} \Email{trent.schwartz.1@Vanderbilt.Edu} \\
+\Name{Andrew McNeil} \orcid{0000-0003-1496-9691} \Email{andrew.mcneil@vumc.org} \\
+\Name{Bohan Jiang} \orcid{0000-0002-9803-7885} \Email{bohan.jiang@vanderbilt.edu} \\
+\Name{Eric Tkaczyk} \orcid{0000-0002-2850-4740} \Email{eric.tkaczyk@vumc.org}\\
+\Name{Bennett Landman} \orcid{0000-0001-5733-2127} \Email{bennett.landman@vanderbilt.edu}
+}
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Dermatological image synthesis is used to address the underrepresentation of skin types and diseases in training data through data augmentation. Existing pipelines often transplant synthetic lesions onto healthy skin after inpainting, which fills a lesion with surrounding skin and can disrupt underlying skin characteristics such as creases. Disentangling skin and disease features as an alternative approach to image synthesis remains relatively unexplored. We therefore treat disease as an appearance transformation upon healthy skin, learning separate representations of healthy skin pigmentation, texture, and disease appearance that can be used for synthesis by permuting these latent representations. We evaluate the utility of our model for data augmentation on a chronic graft-versus-host disease (cGVHD) dataset, where our model improves overall and darker-skin AUROC by up to 3.5\% and 25.5\% relative to no augmentation ($n=1{,}049$; $p<0.01$ and $p<0.001$). We compare our model against inpainting methods on a synthetic disease dataset generated from healthy patches from the 11K Hands dataset, where our model better preserves skin structure (lowest gradient magnitude similarity deviation) while achieving competitive reconstruction performance. Our disease representation has room for improvement in localizing disease and capturing disease-related texture. These findings suggest that separating disease appearance from underlying skin characteristics provides a useful foundation for diverse dermatological image synthesis and data augmentation strategies.
+ \end{abstract}
+
+\begin{keywords}
+Medical Image Synthesis, Disease Classification, Disentanglement, Representation Learning
+\end{keywords}
+\section{Introduction}
+There is strong evidence that data imbalance biases deep learning
+models, contributing to issues such as lower diagnostic performance for darker-skinned
+patients across classification and segmentation tasks in part due to
+the underrepresentation of darker skin in training datasets
+\cite{bencevic_understanding_2024,daneshjou_disparities_2022}
+(Fig.~\ref{fig:problem}a). For example, the International Skin Imaging Collaboration (ISIC) archive, a widely used
+dataset for dermatology AI, lacks images of inflammatory and rare
+diseases as well as diverse skin tones \citep{daneshjou_disparities_2022}.\\
+\begin{figure}[!tb]
+    \centering
+    \includegraphics[
+        width=\linewidth,
+        trim={0cm 7cm 0cm 4cm},
+        clip
+    ]{figures/MIDL_Figs/problem_fig.pdf}
+    \caption{(a) A classifier for chronic graft-versus-host
+    disease (cGVHD) performs worse on darker skin, which has fewer diseased samples in the training data. (b) Inpainting-based disease removal, used in data augmentation, replaces lesion regions with surrounding skin and can disrupt skin structure, motivating disease removal that preserves underlying skin characteristics.}
+    \label{fig:problem}
+\end{figure}
+This motivates fairness methods to improve model performance across
+skin identities and rare diseases. \cite{park_fairdita_2026} used
+image-text contrastive learning to separate lesion and skin color
+features into independent representations, reducing classifier reliance
+on skin color. They demonstrated improvements on the Fitzpatrick17k
+dataset, which contains lesions across Fitzpatrick skin types
+(a classification of skin photoreactivity that broadly corresponds
+to skin tone) \cite{groh_evaluating_2021}. Similarly,
+\cite{du_fairdisco_2023} uses contrastive learning to capture
+disease-specific features while reducing classifier reliance on skin type.
+
+Other approaches pursue synthetic data generation on training data to improve
+classifier performance. For example, \cite{scci_yang}
+disentangles skin color to enable a manipulable latent space for
+visualizing the same lesion across skin tones. Augmenting training
+data with their generated images improved lesion malignancy
+classification. Disease removal is also an important objective for
+data augmentation. For example, \cite{narges_controllable_2026}
+uses diffusion-based inpainting to approximate healthy skin within
+segmented lesions using the surrounding skin. Different lesions are
+then grafted onto these pseudo-healthy images to generate novel
+images of underrepresented diseases. However, inpainting-based
+disease removal can disrupt underlying skin structures such as
+creases (Fig.~\ref{fig:problem}b). Generative artifacts also remain
+a concern, as \cite{narges_controllable_2026} required human review
+to discard images containing such artifacts. 
+
+We propose a skin image synthesis framework for data augmentation that disentangles healthy pigmentation, skin texture, and disease appearance by modeling disease as an appearance change upon underlying healthy skin. New images can be synthesized by swapping representations. To our knowledge, this is the first dermatological image synthesis framework to explicitly model these three components. Our contributions are:
+
+\begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parsep}{0pt}
+    \setlength{\parskip}{0pt}
+
+    \item A synthetic disease dataset with pixel-aligned healthy
+    references to compare disease removal and skin structure
+    preservation against inpainting methods.
+
+    \item Experiments that quantify disentanglement and preservation of untouched representations 
+    \item An evaluation of augmentation strategies with our model for cGVHD classification and segmentation against pigmentation-only augmentation \citep{scci_yang}.
+\end{itemize}
+
+\section{Framework}
+\label{sec:framework}
+Our model is an autoencoder that decomposes an input patch $X$ into a texture map $T$ of high-frequency skin detail, a pigmentation vector $P$ capturing healthy skin tone, and a disease map $Dis$. Motivated by the idea of disentangling disease by modeling it as a change upon underlying skin, our decoder reconstructs a ``healthy'' version of $X$, $B=D(T,P)$, with $P$ applied through FiLM (Feature-wise Linear Modulation) \citep{perez_film_2018}. $Dis$ then adds disease appearance as a residual on $B$ to give the reconstruction $\hat{X}$. New images are synthesized by swapping these representations between patches.
+
+\subsection{Disentanglement Through Contrastive Learning}
+\label{sec:contrastive}
+\begin{figure}[H]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        trim={3.5cm 12.7cm 4.4cm 1.6cm},
+        clip
+    ]{figures/MIDL_Figs/disentangle_fig.pdf}
+    \caption{Through contrastive learning, $P$ captures the tone of healthy skin, $Dis$ is discouraged from capturing pigmentation-related appearance, and $T$ and $P$ are pushed towards being invariant to disease presentation.}
+    \label{fig:disentangle}
+\end{figure}
+Both disentanglement objectives are trained with a supervised contrastive loss \citep{khosla_supervised_2020}:
+\begin{equation}
+\mathcal{L}_{\mathrm{con}} = -\sum_{i\in\mathcal{I}} \frac{1}{|\mathcal{P}(i)|}\sum_{p\in\mathcal{P}(i)} \log
+\frac{\exp(\mathbf{z}_i^\top \mathbf{z}_p / \tau)}{\sum_{a\in\mathcal{A}(i)} \exp(\mathbf{z}_i^\top \mathbf{z}_a / \tau)},
+\label{eq:contrastive}
+\end{equation}
+where $\mathbf{z}$ are $\ell_2$-normalized patch embeddings, $\tau=0.2$ is the temperature, and each anchor $i\in\mathcal{I}$ in a batch has similar patches $\mathcal{P}(i)$ and all similar and dissimilar patches $\mathcal{A}(i)$ (Fig.~\ref{fig:disentangle}). For $P$ (Fig.~\ref{fig:disentangle}b), each $\mathbf{z}_i$, diseased or not, is pulled towards healthy $\mathbf{z}_p$ from the same patient and body part, so $P$ captures the patient's healthy-skin pigmentation rather than disease coloration. For $Dis$ (Fig.~\ref{fig:disentangle}a), $\mathbf{z}_i$ is the pooled disease map of a diseased anchor, and $\mathbf{z}_p$ come from diseased patches whose coverage differs from the anchor's by at most 20\% of the patch. Since $\mathbf{z}_p$ can be any patient and $\mathbf{z}_a$ is healthy patches, $Dis$ captures disease appearance rather than skin pigmentation.
+% Code: try9/utils.py pig_contrastive and _supcon_core average the log term
+% over ALL positives of each anchor (denominator over positives and
+% negatives) and take the MEAN over valid anchors I (at least one positive and
+% one negative). The single-positive form in the earlier draft matches only
+% when each anchor has one positive. P negatives = all other-patient patches
+% (no ITA threshold, line 327). Coverage tolerance is absolute; anchor
+% coverage >= 0.2 is the --dcon_min_coverage default. Classifier BCE in
+% loss_terms (line 564); detach in model.py line 375.
+
+\subsection{Disease Residual}
+\label{sec:disease_residual}
+$Dis$ also modulates the decoder features $F$ that produce the healthy baseline via FiLM. Then, a residual head $H$
+outputs four channels: the first channel, $G$, for disease localization, passed
+through a sigmoid activation, and the other three, $R$, give the RGB change meant
+to capture disease-related appearance, passed through tanh for a signed appearance change, giving
+the final reconstruction $\hat{X}$:
+\begin{equation}
+[G, R] = H\big(\mathrm{FiLM}(F,\, Dis)\big), \qquad
+\hat{X} = \operatorname{clip}\big(D(T, P) + \sigma(G) \odot \tanh(R),\; 0,\; 1\big).
+\label{eq:disease_residual}
+\end{equation}
+$G$ is trained with a binary cross-entropy loss against the ground-truth disease mask. The $Dis$ encoder is trained with a contrastive loss (Sec.~\ref{sec:contrastive}) and a binary cross-entropy loss on a linear classifier that predicts from only $Dis$ whether the patch is diseased.
+
+\subsection{Skin Decolorization and Consistency with Disease Injection}
+\label{sec:injection}
+Before entering the texture encoder, each patch undergoes randomized decolorization through a monotonic pixel-wise transformation mapping $[0,1]^3 \rightarrow [0,1]$, as done in \citet{scci_yang}. Since pigmentation is only a $\mathbb{R}^{32}$ vector and decolorization removes pigmentation information available to $T$, $T$ and $P$ are effectively disentangled. Decolorization does not remove disease-related texture, and without ground-truth healthy images of each lesion, we cannot separate disease from texture directly.
+% All reported models use --decolour rmmd (Yang et al.'s mapping).
+
+Instead, we create synthetic pairs of healthy and diseased patches from our model. We add disease appearance to a healthy patch $x_h$ by decoding a disease residual $\Delta x_d$ from the patch's own $T$ and $P$ representations and another patch's $Dis$, giving $x'= \operatorname{clip}(x_h + s\Delta x_d, 0, 1)$ with intensity $s \sim \mathcal{U}(0.5, 1.5)$. Since the healthy skin under $x'$ is known, the healthy baseline reconstructed from $x'$ should match $x_h$ with reconstruction losses enforced (see Sec.~\ref{sec:rec}). We also encourage $T$ and $P$ to stay the same before and after disease injection (Fig.~\ref{fig:disentangle}c). For texture, this is defined as 
+\begin{equation}
+\label{eq:tex_consistent}
+\mathcal{L}_{T} =
+\frac{\|T'-T_h\|_2^2}
+{\|T'\|_2^2+\|T_h\|_2^2+\epsilon},
+\end{equation}
+where $T'$ and $T_h$ are the texture representations of $x'$ and $x_h$ and $\epsilon = 10^{-6}$. With $\mathcal{L}_P$ defined analogously, this discourages $T$ and $P$ from encoding disease appearance, but only to the extent that $\Delta x_d$ captures it.
+% Code: try9/utils.py reinjection_loss rotates the diseased patch's disease
+% MAP and decodes the residual with the healthy patch's own T_h, P_h
+% (model.decode(t_h, p_h, mu_d)), not the diseased patch's residual itself.
+
+\subsection{Reconstruction Loss}
+\label{sec:rec}
+All image comparisons between an output $A$
+and the input $X$ use $\mathcal{R}(A,X)=\tfrac{1}{2}[L_1(A,X)+\operatorname{LPIPS}(A,X)]$,
+which combines pixel-wise $L_1$ with LPIPS (Learned Perceptual
+Image Patch Similarity) \citep{zhang_unreasonable_2018} for
+perceptual fidelity.
+The reconstruction loss $\mathcal{L}_{\mathrm{rec}}$ is
+\begin{equation}
+\label{eq:rec}
+\mathcal{L}_{\mathrm{rec}} =
+\underbrace{\mathcal{R}(\hat{X}, X)}_{\text{overall reconstruction}}
+\;+\;
+\underbrace{\begin{cases}
+\mathcal{R}(B, X) & \text{if } X \text{ is healthy}\\[2pt]
+\tfrac{1}{2}\,L_1^{w}(B, X) & \text{if } X \text{ is diseased}
+\end{cases}}_{\text{reconstruction where healthy}}
+\end{equation}
+A healthy patch has no disease to remove, so its baseline $B$
+must also reconstruct $X$. For a diseased patch, $B$ should
+match the input wherever the skin is healthy but is free to
+differ under the predicted disease area. Therefore, $L_1^{w}$ is an $L_1$ loss
+with per-pixel weights $w=1-\sigma(G)$, normalized by $\sum w$,
+where $\sigma(G)$ is the predicted disease probability map
+(Sec.~\ref{sec:disease_residual}). This gives greater reconstruction
+supervision to pixels predicted as healthy and less to those
+predicted as diseased. If a patch is unlabeled, only overall reconstruction loss $\mathcal{R}(\hat{X}, X)$ is applied. A light tone regularizer minimizes the $L_1$ distance between
+the mean RGB of $B$ within the annotated lesion and that of $X$
+outside the lesion to encourage healthy skin coloration.
+
+\subsection{Model Overview}
+\label{sec:overview}
+Fig.~\ref{fig:architecture} combines all described components.
+\begin{figure}[H]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        trim={0cm 5.5cm 0.5cm 5cm},
+        clip
+    ]{figures/MIDL_Figs/architecture_fig.pdf}
+    \caption{The $T$, $P$, and $Dis$ representations have disentanglement enforced through contrastive learning (see ~\ref{sec:contrastive} and Eq.~\ref{eq:tex_consistent}). The decoder then gives the healthy reconstruction $B=D(T,P)$, and $Dis$ adds disease appearance to give the final reconstruction $\hat{X}$ (Sec.~\ref{sec:disease_residual}). Both $B$ and $\hat{X}$ are trained with reconstruction losses (Eq.~\ref{eq:rec}). Disease injection adds disease appearance to a healthy patch $x_h$ to form $x'$ (Sec.~\ref{sec:injection}), whose healthy reconstruction $D(T,P)$ must match $x_h$ and the final reconstruction match $x'$}
+    % AUTHOR CHECK: the figure labels this step "Lesion transplant"; consider
+    % renaming it "Disease injection" to match the text. The figure also shows
+    % Xhat(x') ~ x', but reinjection_loss (try9/utils.py) has no reconstruction
+    % term for x' -- only B(x') ~ x_h and the T/P consistency terms. Remove
+    % that pair from the figure or add the term to the text if it was used.
+    \label{fig:architecture}
+\end{figure}
+
+\section{Experiments and Results}
+We evaluate our framework through three research questions:
+\begin{itemize}
+    \setlength{\itemsep}{0pt}
+    \setlength{\parsep}{0pt}
+    \item \textbf{Disease Removal (Q1, Section~\ref{sec:removal}):}
+Does our model learn disease appearance and remove disease while preserving skin structure better than inpainting methods?
+
+\item \textbf{Feature Disentanglement (Q2, Section~\ref{sec:swaps}):}
+Does swapping individual representations preserve the other appearance factors?
+
+\item \textbf{Data Augmentation Utility (Q3, Section~\ref{sec:augmentation}):}
+Can our framework generate synthetic data that improves disease
+prediction across skin tones in cGVHD?
+\end{itemize}
+\noindent\textbf{Datasets.} To answer Q1, we generate synthetic disease on skin patches extracted from the publicly available 11K Hands dataset \citep{afifi_11k_2019}, obtaining pixel-aligned healthy references. Using BioSkin \citep{bioskin}, we simulate disease discoloration by modifying hemoglobin and blood oxygenation
+parameters and add disease textures such as cracking and roughness. The resulting dataset contains 27,633 patches from 172 subjects, 30\% of which are diseased, with corresponding healthy references passed through BioSkin without parameter changes. For Q2 and Q3, we use a cGVHD dataset with expert-annotated masks of active
+epidermal disease (approved by the Vanderbilt University Medical Center Institutional Review Board, \#232083), excluding regions with uncertain disease annotations. This dataset is particularly relevant to
+Q3, as we observe lower classification performance on darker skin
+tones (Table~\ref{tab:fst_stratified}, No Augmentation). The dataset comprises 6,079 expert-annotated patches from 56 patients and 4,224 unannotated patches from 170 patients. For both datasets, we use MediaPipe
+\cite{lugaresi_mediapipe_2019} and the Segment Anything Model
+\cite{kirillov_segment_2023} to identify skin regions for extracting
+$256\times256$ patches. \textbf{For all experiments, datasets are split at the patient level} and all tabulated results are reported on the respective held-out test sets. For unannotated cGVHD data, our model is trained using only the reconstruction loss (Eq.~\ref{eq:rec}).
+
+\subsection{Structure-Preserving Disease Removal}
+\label{sec:removal}
+\begin{figure}[H]
+\centering
+\includegraphics[
+    width=\linewidth,
+    trim={5cm 5.5cm 5.5cm 2cm},
+    clip
+]{figures/MIDL_Figs/inpainting.pdf}
+\caption{Disease removal on the BioSkin test set for examples
+within the 40th--60th percentile of our model's $L_1$ error.
+Disease masks are outlined. Our model removes disease coloration
+while preserving skin creases.}
+\label{fig:inpainting}
+\end{figure}
+We compare the healthy baseline generated by our model to those of the inpainting models Simple LaMa \cite{suvorov_resolution-robust_2022} and Kandinsky 2.2 (termed Kandinsky) \cite{razzhigaev_kandinsky_2023}, as both are seen in dermatological synthetic image synthesis papers \cite{kim_diffusion-based_2025, narges_controllable_2026}. The inpainting models are provided the lesion mask. Our model predicts the lesion area to remove. We give LaMA both the entire hand and just the patch as context, while we only show results for Kandinsky given the whole hand since the model keeps on generating artifacts. We evaluate on L1 and LPIPS for reconstruction fidelity, and GMSD (Gradient-Magnitude Similarity Deviation) to evaluate preservation of edges and local structures \cite{xue_gradient_noupdate}. 
+\paragraph{Results.} Our model achieves significantly lower GMSD than all inpainting methods both within the lesion and the whole image (Table ~\ref{tab:removal}). This is reflected in Fig.~\ref{fig:inpainting}, where our model preserves underlying skin creases and overall color. However, it sometimes fails to remove all of the lesion texture as seen in the first row, and it can remove natural redness as seen in the third row (Fig.~\ref{fig:inpainting}). Kandinsky tends to introduce artifacts. LaMA with whole-image is best in reconstruction $L_1$ and LPIPS, while Kandinsky appears least reliable (Table~\ref{tab:removal}).
+\paragraph{Discussion.}
+Our model evidently disentangles disease-related coloration but does not always capture disease-related
+texture from healthy skin texture. Redness that resembles disease can be removed, so there is a tradeoff between reconstruction fidelity for structural preservation for our model. When little surrounding skin context is available (patch), our model offers a viable alternative to inpainting, achieving lowest
+GMSD and comparable reconstruction errors to LaMA with just the patch. Additionally, \textit{inpainting performance in practice would be more limited} because it depends on the accuracy of another model to segment the disease.
+\begin{table}[H]
+\floatconts
+  {tab:removal}%
+  {\caption{Disease removal on the BioSkin synthetic disease test set,
+  showing mean $\pm$ SD (N=562, 26 subjects). \textbf{Bold} and \textit{italics} (if applicable) are best
+  and second-best means if statistically significantly better than the other methods. Significance by two-sided Wilcoxon signed-rank tests on per-subject performance between methods}}%
+  {%
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.0}
+  \newcommand{\sd}[1]{{\scriptsize$\pm$#1}}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccccc@{}}
+  \toprule
+  & \multicolumn{3}{c}{\textbf{Inside lesion}}
+  & \multicolumn{3}{c}{\textbf{Whole image}} \\
+  \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+  \textbf{Method}
+  & LPIPS $\downarrow$
+  & $L_1$ $\downarrow$
+  & GMSD $\downarrow$
+  & LPIPS $\downarrow$
+  & $L_1$ $\downarrow$
+  & GMSD $\downarrow$ \\
+  \midrule
+  Ours
+  & 0.265\sd{0.106}
+  & 0.0412\sd{0.0172}
+  & \textbf{0.0659}\sd{0.0362}
+  & 0.201\sd{0.0741}
+  & 0.0382\sd{0.0147}
+  & \textbf{0.0535}\sd{0.0288} \\
+  LaMa (Patch)
+  & 0.285\sd{0.110}
+  & 0.0445\sd{0.0338}
+  & 0.0952\sd{0.0411}
+  & 0.191\sd{0.123}
+  & \textit{0.0290}\sd{0.0341}
+  & 0.0785\sd{0.0393} \\
+  LaMa (Whole)
+  & \textbf{0.245}\sd{0.0753}
+  & \textbf{0.0324}\sd{0.0118}
+  & \textit{0.0888}\sd{0.0362}
+  & \textbf{0.159}\sd{0.0805}
+  & \textbf{0.0196}\sd{0.0115}
+  & \textit{0.0730}\sd{0.0342} \\
+  Kandinsky (Whole)
+  & 0.496\sd{0.141}
+  & 0.0889\sd{0.0519}
+  & 0.130\sd{0.0593}
+  & 0.432\sd{0.135}
+  & 0.0710\sd{0.0422}
+  & 0.118\sd{0.0523} \\
+  \bottomrule
+  \end{tabular}%
+  }%
+  }
+\end{table}
+
+\subsection{Disentanglement Analysis}
+\label{sec:swaps}
+To evaluate disentanglement, we swap individual latent representations
+between patches, expecting only the appearance associated with the
+swapped representation to change. Let $D$ denote the donor patch
+providing the representation, $R$ the recipient patch receiving it,
+and $D_s$ the resulting reconstruction. We measure relative similarity
+to the donor and recipient using a pigmentation ratio
+$\frac{|ITA(D_s)-ITA(R)|}{|ITA(D_s)-ITA(R)|+|ITA(D_s)-ITA(D)|}$
+and texture ratio
+$\frac{1-S(D_s,R)}{(1-S(D_s,R))+(1-S(D_s,D))}$,
+where $S$ is the structure component of SSIM
+\cite{ssim} and ITA (Individual Typology Angle)
+estimates skin tone \cite{jung_skin_2024}. We expect ratios
+close to 1 for swapped representations (similarity to the donor)
+and 0 for unchanged representations (similarity to the recipient).
+Both ratios are computed outside lesion regions, as without
+ground-truth healthy counterparts, we cannot distinguish healthy
+skin characteristics from disease-related changes.
+We evaluate 934 test pairs from 9 patients (excluding patches
+without skin outside the lesion), selecting donors from
+different patients with an ITA difference of at least $10^\circ$.
+To evaluate disease localization after swapping, we threshold
+the CIELAB color difference between the full reconstruction and
+its healthy baseline at $\Delta E>2.3$, the minimum perceptible
+color difference \cite{mahy_evaluation_1994}. We compute Dice
+(termed Visible Dice) against the recipient's lesion mask for
+pigmentation and texture swaps ($N=227$, 5 patients), and the
+donor's for disease swaps (all 934 pairs). We expect Visible Dice
+to remain high across swaps, indicating preserved disease localization.
+
+\paragraph{Results.} Table~\ref{tab:factor_swaps} shows pigmentation and texture ratios close to 1
+when swapped and closer to 0 otherwise. Visible Dice remains
+consistent across swaps (0.77--0.79), although lower than without
+swapping (0.84 [0.71, 0.92]), indicating mostly preserved disease localization. In Fig.~\ref{fig:factor_swaps}a,
+we see that the pigmentation swap retains texture and redness within
+the lesion, while Fig.~\ref{fig:factor_swaps}b first row shows hair details
+being carried over from donor, and the second row not carrying over redness from disease.
+Fig.~\ref{fig:factor_swaps}c shows disease-related redness being
+transferred onto the healthy recipient. 
+
+\begin{table}[H]
+\centering
+\caption{Reconstructions after swapping a representation from a donor
+patch with that of the recipient patch, with $\uparrow$/$\downarrow$ indicating where higher/lower values are
+preferred to convey disentanglement. 95\% confidence intervals in brackets.}
+\label{tab:factor_swaps}
+% Produced by try9_soft_dice_rmmd (epoch 250), the same model as Sec. 3.3.
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{0.8\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Swap}
+& \textbf{Pigmentation Ratio (ITA)}
+& \textbf{Texture Ratio (SSIM)}
+& \textbf{Visible Dice ($\Delta E > 2.3$)} \\
+\midrule
+Pigmentation
+& 0.84 [0.76, 0.89] $\uparrow$
+& 0.16 [0.15, 0.17] $\downarrow$
+& 0.77 [0.67, 0.88] $\uparrow$ \\
+Texture
+& 0.19 [0.15, 0.24] $\downarrow$
+& 0.79 [0.77, 0.81] $\uparrow$
+& 0.78 [0.68, 0.89] $\uparrow$ \\
+Disease
+& 0.09 [0.07, 0.12] $\downarrow$
+& 0.13 [0.11, 0.14] $\downarrow$
+& 0.79 [0.78, 0.81] $\uparrow$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[
+    width=0.9\linewidth,
+    trim={1.2cm 5cm 17.6cm 1cm},
+    clip
+]{figures/MIDL_Figs/swaps.pdf}
+\caption{Each swap replaces one latent representation with that of
+a donor. The displayed swaps fall within the 40th--60th percentile
+of their respective ratios or Dice. Blue outlines indicate the
+disease mask, and the visible change map is black where
+$\Delta E < 2.3$ (not visible).}
+\label{fig:factor_swaps}
+\end{figure}
+\paragraph{Discussion.}
+Our results suggest disentanglement, as unchanged representations
+largely retain the recipient's characteristics. Although active
+cGVHD can induce texture changes such as scaling, we have no 
+disease-related texture annotations nor ground-truth healthy
+counterparts, which limits analysis of skin texture and disease representation disentanglement. Sec.~\ref{sec:removal} indicates
+that our disease representation captures coloration but not always disease-related texture. Our model enables skin-preserving
+synthesis, and there is room for improvement in disease localization and ways to extrapolate disease texture.
+
+\subsection{GVHD Augmentation}
+\label{sec:augmentation}
+Our ResNet classifier with a feedforward head achieves an AUROC
+of only 0.482 on darker skin (Fitzpatrick skin type (FST) IV--VI)
+compared to 0.900 on lighter skin (FST I--III)
+(Table~\ref{tab:fst_stratified}), consistent with the lower prevalence
+of disease among darker-skin training patches (12.3\% vs.\ 24.6\%).
+We hypothesize that reducing this imbalance would improve classifier performance overall and on darker skin. 
+We augment the training split by 20\% using two sampling strategies,
+while leaving the test distribution for evaluation unchanged. Balanced augmentation
+aims to equalize the proportion of diseased patches, $P(y=1\mid g)$,
+across the binary light/dark skin-tone groups $g$, reducing the imbalance between lighter
+and darker skin to 20.2\% vs.\ 17.7\%. As a baseline, we duplicate
+existing patches to achieve the same balance. Random augmentation
+samples source patches uniformly until the 20\% augmentation is achieved. Maintaining or improving classification performance
+under random augmentation would suggest that synthetic images themselves provide useful training signal.
+
+We evaluate our framework against  \cite{scci_yang}, which
+disentangles pigmentation to synthesize skin across different tones.
+We perform pigmentation-only swaps (P) for a direct comparison against
+\cite{scci_yang}, and additionally introduce texture and disease swaps (PTD) to
+investigate whether increased training diversity improves or
+maintains classification performance. Patient-level FST is estimated from the median ITA of healthy
+patches, with $\mathrm{ITA}\leq28^\circ$ corresponding to FST IV--VI
+\cite{krutmann_photoprotection_2023}. 
+We evaluate both pigmentation-only (P) and combined pigmentation,
+texture, and disease swaps (PTD) under both sampling strategies, measuring
+classification performance using ResNet 18 \cite{resnet18} and segmentation performance
+using Dice from an nnU-Net \cite{isensee_nnu-net_2021}.
+
+\paragraph{Results.}
+With balanced P augmentation, both our model and \cite{scci_yang}
+significantly improve overall and darker-skin AUROC
+(Table~\ref{tab:fst_stratified}), without a statistically significant
+difference between them (same two-sided bootstrap test: overall
+$p=0.291$, FST IV--VI $p=0.066$). Balanced duplication also
+significantly improves darker-skin AUROC (0.603).
+Under random augmentation, only PTD swaps with our model
+significantly improve overall and darker-skin AUROC, whereas
+balanced PTD does not yield similar improvements. Segmentation performance is largely maintained, although
+\cite{scci_yang} significantly reduces Dice on darker skin under
+both sampling strategies. Balanced duplication and our model's
+random PTD also significantly reduce Dice across skin tones.
+
+\paragraph{Discussion.}
+The improvement with balanced duplication supports our hypothesis
+that reducing disease prevalence imbalance improves classification.
+However, balanced P augmentation with our model is the only
+strategy that significantly improves both overall and darker-skin
+AUROC without significantly reducing Dice in any category.
+We hypothesize that since \cite{scci_yang} disentangles overall
+pigmentation while our model disentangles \textit{healthy}
+pigmentation, our disease representation helps retain disease-related
+redness. Thus, when pigmentation swaps create darker-skin patches,
+\cite{scci_yang} may muddle the original disease signal.
+To investigate this, we compute lesion redness as the mean
+CIELAB $a^*$ inside the lesion minus that of the surrounding skin,
+where $a^*$ is the red--green color channel and higher values
+are redder. With balanced P augmentation, the redness of our
+synthetic darker-skin lesions does not differ significantly from
+that of real darker-skin lesions (3.05 vs.\ 2.63, $p=0.20$),
+whereas lesions from \cite{scci_yang} are significantly less red
+(1.58, $p<0.001$; two-sided patch-level permutation tests).
+\begin{table}[H]
+\caption{Classification ($N=1{,}049$ patches, 9 patients) and
+segmentation ($N=342$ diseased patches, 5 patients) on the cGVHD test set.
+P: pigmentation swaps; PTD: pigmentation, texture, and disease swaps.
+Values denote AUROC and mean per-patch Dice, $\pm$ SD over
+10{,}000 bootstrap resamples. \textbf{Bold} and \underline{underlined}
+values indicate significant increases and decreases relative to
+No Augmentation, respectively ($p<0.05$, two-sided paired
+bootstrap test).}
+\label{tab:fst_stratified}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.0}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{AUROC}}
+& \multicolumn{3}{c}{\textbf{Dice}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{\smash{\shortstack[l]{Augmentation\\Strategy}}}
+& Overall & I--III & IV--VI & Overall & I--III & IV--VI \\
+\midrule
+No Augmentation
+& .810 $\pm$ .014
+& .900 $\pm$ .012
+& .482 $\pm$ .040
+& .889 $\pm$ .008
+& .891 $\pm$ .009
+& .883 $\pm$ .017 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Balanced (+20\%)}} \\
+Duplication
+& .817 $\pm$ .014
+& .879 $\pm$ .012
+& \textbf{.603} $\pm$ .039
+& \underline{.873} $\pm$ .009
+& \underline{.876} $\pm$ .010
+& \underline{.864} $\pm$ .018 \\
+\cite{scci_yang} (P)
+& \textbf{.848} $\pm$ .012
+& .907 $\pm$ .011
+& \textbf{.660} $\pm$ .034
+& .884 $\pm$ .008
+& .892 $\pm$ .009
+& \underline{.859} $\pm$ .017 \\
+Ours (P)
+& \textbf{.838} $\pm$ .013
+& .906 $\pm$ .010
+& \textbf{.605} $\pm$ .039
+& .883 $\pm$ .008
+& .889 $\pm$ .009
+& .865 $\pm$ .016 \\
+Ours (PTD)
+& .803 $\pm$ .014
+& .908 $\pm$ .010
+& .455 $\pm$ .041
+& .887 $\pm$ .008
+& .889 $\pm$ .009
+& .880 $\pm$ .016 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Random (+20\%)}} \\
+\cite{scci_yang} (P)
+& .808 $\pm$ .014
+& .909 $\pm$ .010
+& .512 $\pm$ .039
+& .881 $\pm$ .008
+& .891 $\pm$ .008
+& \underline{.849} $\pm$ .017 \\
+Ours (P)
+& .820 $\pm$ .013
+& .911 $\pm$ .011
+& .499 $\pm$ .037
+& .884 $\pm$ .008
+& .890 $\pm$ .009
+& .866 $\pm$ .016 \\
+Ours (PTD)
+& \textbf{.831} $\pm$ .013
+& .905 $\pm$ .011
+& \textbf{.564} $\pm$ .039
+& \underline{.872} $\pm$ .009
+& \underline{.875} $\pm$ .010
+& \underline{.863} $\pm$ .016 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+The improvements with random PTD suggest that manipulating
+additional latent representations can provide useful training
+diversity without explicitly balancing disease prevalence.
+However, the lack of similar improvements with balanced PTD
+motivates further investigation into the interplay between
+training data diversity and augmentation strategies. Overall, explicitly separating healthy pigmentation from disease appearance is useful for augmentation, and manipulating additional representations with our model provides useful training signal. 
+
+\section{Conclusions}
+We propose a dermatological image synthesis framework that models disease as a change in appearance upon underlying healthy skin, disentangling healthy pigmentation, texture, and disease appearance. These representations enable disease transfer across skin identities, which could be particularly useful for augmenting data for rare diseases. Our cGVHD augmentation experiments demonstrate the utility of this decomposition: unlike \cite, which disentangles general pigmentation, our separation of healthy pigmentation from disease-related appearance may help preserve lesion redness, improving classification without significantly reducing segmentation performance. Furthermore, augmenting cGVHD data through pigmentation, texture, and disease swaps provides classification improvements under random augmentation that are not observed with pigmentation-only swaps. Our model also better preserves underlying skin structure during disease removal and demonstrates competitive reconstruction performance compared to inpainting-based methods on our Hands dataset. These findings suggest that our framework offers a possible alternative to inpainting-based methods in augmentation pipelines that use disease removal. Future work includes using real lesion transplantation during training to improve disease texture representation.
+
+
+\midlacknowledgments{
+This research was supported by the National Institutes of 
+Health (NIH) under grant R01HL169944.
+
+We use generative AI to create code segments based on task descriptions and debug code. Additionally, generative AI has been used fix grammatical errors and critique text, in addition to generating designs and icons that the authors adjust on PowerPoint. We emphasize that the conceptualization, ideation, and prompts provided to the AI originate entirely from the authors' understanding of the research.
+
+Additionally, we  want to acknowledge MASI lab members Aravind Krishnan, Lianrui Zuo Adam Saunders, and Gabriella Taylor for their support, practical advice, and good company.}
+
+
+\bibliography{midl-samplebibliography}
+\end{document}

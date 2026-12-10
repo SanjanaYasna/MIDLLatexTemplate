@@ -63,7 +63,7 @@
 \maketitle
 
 \begin{abstract}
-Dermatological synthetic data is used to address data imbalance for underrepresented skin types and diseases in order to improve model performance in segmentation, classification, and other tasks. However, directly synthesizing disease presentations across skin characteristics is a new area and existing pipelines indirectly do disease transplantation by first inpainting from surrounding skin to estimate healthy skin, which can disrupt underlying skin characteristics. We explore a different approach by treating disease as an appearance transformation upon healthy skin, disentangling pigmentation, texture, and disease appearance without paired photographs of skin before disease onset. We evaluate disentanglement through latent representation swaps and assess augmentation utility on a chronic graft-versus-host disease (cGVHD) dataset, achieving statistically significant relative improvements in overall and darker-skin AUROC of up to 3.5\% and 25.5\%, respectively, even without a balanced augmentation strategy. We compare against inpainting models with our synthetic disease dataset created from healthy patches from the Hands 11k dataset, where our model appears to preserve skin structure (lowest GMSD) and hold competitive reconstruction performance versus inpainting models. Disease representation still remains limited in disease localization and capturing disease-related textures. These findings suggest that separating skin appearance factors from disease is a useful foundation for dermatological image synthesis and diverse data augmentation.
+Dermatological image synthesis is used to address the underrepresentation of skin types and diseases in training data to improve disease classification and segmentation performance. Existing synthesis methods often perform lesion transplantation after inpainting, which estimates healthy skin from surrounding skin and can disrupt underlying skin characteristics. The disentanglement of skin and disease features as an alternative approach to image synthesis remains relatively unexplored. We therefore treat disease as an appearance transformation upon healthy skin, learning separate representations of healthy skin pigmentation, texture, and disease appearance that can be used for synthesis by permuting these latent representations. We evaluate the utility of our model for data augmentation on a chronic graft-versus-host disease (cGVHD) dataset, where our model improves overall and darker-skin AUROC by up to 3.5\% and 25.5\%, respectively. We compare our model against inpainting methods on a synthetic disease dataset generated from healthy patches from the 11K Hands dataset, where our model better preserves skin structure (lowest GMSD) while achieving competitive reconstruction performance. Our disease representation remains limited in its ability to localize disease and capture disease-related texture. These findings suggest that separating disease appearance from underlying skin characteristics provides a useful foundation for dermatological image synthesis and diverse data augmentation strategies.
 
 %%Dataset numbers, baslines and metrics+p-values in abstract
  \end{abstract}
@@ -270,6 +270,9 @@ Before entering the texture encoder, each patch undergoes randomized decolorizat
 % from encoding disease-related appearance changes, although its
 % effectiveness depends on how effectively $Dis$ learns disease appearance.
 
+
+Instead, we add a detached disease residual $\Delta x_d = \sigma(G_d) \odot \tanh(R_d)$ from a diseased patch onto a healthy patch $x_h$ to construct synthetic paired healthy and diseased patches (Fig.~\ref{fig:architecture}) as $x' = \operatorname{clip}(x_h + s\Delta x_d, 0, 1)$, where $s \sim \mathcal{U}(0.5, 1.5)$ varies disease intensity and $\Delta x_d$ is randomly rotated and flipped for diversity.
+
 Instead, we add the disease residual from diseased patches to a healthy patch to construct synthetic paired healthy and diseased patches (Fig.~\ref{fig:architecture}). Given a healthy patch $x_h$ and a disease residual $\Delta x_d$ from another patch, we form a synthetic diseased patch $x'= \operatorname{clip}(x_h + s\Delta x_d, 0, 1)$ where $s \sim \mathcal{U}(0.5, 1.5)$ varies disease intensity and $\Delta x_d$ is randomly rotated and flipped for diversity. Since the underlying healthy skin is known, we require the healthy baseline reconstructed from $x'$ to match $x_h$. Furthermore, we encourage disease invariance in $T$ and $P$ by minimizing the normalized squared $L_2$ distance between their representations before and after disease injection (Fig.~\ref{fig:disentangle}(c)). For texture, this is formulated as
 \begin{equation}
 \mathcal{L}_{T} =
@@ -328,8 +331,11 @@ prediction across skin tones in cGVHD?
 
 
 \noindent\textbf{Datasets.} To answer Q1, we generate synthetic disease from extracted skin patches from the publicly available 11K Hands dataset \cite{afifi_11k_2019}. That way, we have pixel-aligned healthy references for evaluating disease removal against inpainting models. We simulate disease by locally modifying hemoglobin and blood oxygenation using BioSkin \cite{bioskin} to get disease discoloration, with additional disease
-texture added such as cracking and skin roughness. The resulting dataset contains 27,633 patches from 172 subjects, 30\% of which are diseased. To answer Q2 and Q3, we use a cGVHD dataset from NIH \textbf{CITE OR GRANT/IRB NUM ??} with expert-annotated
- masks of active epidural disease, where we observe lower classification performance
+texture added such as cracking and skin roughness. The resulting dataset contains 27,633 patches from 172 subjects, 30\% of which are diseased. To answer Q2 and Q3, we use a cGVHD dataset with 
+expert-annotated masks of active epidermal disease. 
+The study was approved by the Vanderbilt University 
+Medical Center Institutional Review Board 
+(VUMC IRB \#232083). On cGVHD we observe lower classification performance
 on darker skin tones (see Fig.~\ref{tab:fst_stratified}, No Augmentation). We excluded regions with uncertain disease. The dataset comprises 6,079 expert-annotated patches from 56 patients and 4,224 unannotated patches
 from 170 patients. For both datasets, we use MediaPipe
 \cite{lugaresi_mediapipe_2019} and Segment Anything Model \cite{kirillov_segment_2023}
@@ -340,7 +346,7 @@ tabulated results are reported on the respective held-out test sets. For unlabel
 
 \subsection{Structure-Preserving Disease Removal}
 \label{sec:removal}
-We compare the healthy baseline generated by our model to those of the inpainting models Simple LaMA \cite{suvorov_resolution-robust_2022} and Kandinsky 2.2 (termed Kandinsky) \cite{razzhigaev_kandinsky_2023}, as both are seen in dermatological synthetic image synthesis papers \cite{kim_diffusion-based_2025, narges_controllable_2026}. The inpainting models are provided the lesion mask. Our model predicts the lesion area to remove. We give LaMA both the entire hand and just the patch as context, while we only show results for the whole hand for Kandinsky since the model keeps on generating artifacts. We evaluate on L1 and LPIPS for reconstruction fidelity, and GMSD (Gradient-Magnitude Similarity Deviation) to evaluate preservation of edges and local structures \cite{xue_gradient_noupdate}. 
+We compare the healthy baseline generated by our model to those of the inpainting models Simple LaMa \cite{suvorov_resolution-robust_2022} and Kandinsky 2.2 (termed Kandinsky) \cite{razzhigaev_kandinsky_2023}, as both are seen in dermatological synthetic image synthesis papers \cite{kim_diffusion-based_2025, narges_controllable_2026}. The inpainting models are provided the lesion mask. Our model predicts the lesion area to remove. We give LaMA both the entire hand and just the patch as context, while we only show results for the whole hand for Kandinsky since the model keeps on generating artifacts. We evaluate on L1 and LPIPS for reconstruction fidelity, and GMSD (Gradient-Magnitude Similarity Deviation) to evaluate preservation of edges and local structures \cite{xue_gradient_noupdate}. 
 \begin{figure}[H]
 \centering
 \includegraphics[
@@ -556,6 +562,8 @@ significantly improve overall and darker-skin AUROC
 difference in performance between them (same two-sided bootstrap test: overall $p=0.291$, FST IV--VI $p=0.066$). Balanced duplication also significantly improves darker-skin AUROC (0.603). This supports our hypothesis that reducing disease prevalence imbalance improves classification. However, both duplication and \cite{scci_yang} significantly reduce Dice on darker skin, whereas
 pigmentation swaps with our model do not. We hypothesize that since \cite{scci_yang} disentangles overall pigmentation while our model disentangles \textit{healthy} pigmentation, our model retains any disease-related redness by its disease representation. Thus, when pigmentation swaps create darker-skin patches, \cite{scci_yang} may muddle the disease signal in the original patch. This is supported when we compute lesion redness as the mean CIELAB $a^*$ inside the lesion minus that of the surrounding skin, where $a^*$ is the red--green color channel and higher values are redder. The redness of our model's synthetic darker-skin lesions does not differ significantly from that of real darker-skin lesions (3.05 vs.\ 2.63, $p=0.20$; two-sided permutation test), whereas lesions from \cite{scci_yang} are significantly less red (1.58, $p<0.001$; two-sided permutation test).
 
+
+
 Under random augmentation, only PTD swaps with our model
 significantly improve overall and darker-skin AUROC 
 (Table~\ref{tab:fst_stratified}). We do not see this pattern with \cite{scci_yang} random swaps. This suggests that manipulating
@@ -677,7 +685,8 @@ augmentation and extend our evaluation to other diseases.
 \clearpage  % Acknowledgements, references, and appendix do not count toward the page limit (if any)
 % Acknowledgments---Will not appear in anonymized version
 \midlacknowledgments{
-\textbf{TODO IRB/GRANT NUM}
+This research was supported by the National Institutes of 
+Health (NIH) under grant R01HL169944.
 
 We use generative AI to create code segments based on task descriptions and debug code. Additionally, generative AI has been used fix grammatical errors and critique text and generate designs and icons that the authors adjust on PowerPoint. We emphasize that the  conceptualization, ideation, and prompts provided to the AI originate entirely from the authors' understanding of the research.
 
