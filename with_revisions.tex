@@ -144,7 +144,7 @@ Our model is an autoencoder that decomposes an input patch $X$ into a texture ma
         trim={3.5cm 12.7cm 4.4cm 1.6cm},
         clip
     ]{figures/MIDL_Figs/disentangle_fig.pdf}
-    \caption{Through contrastive learning, $P$ captures the tone of healthy skin, $Dis$ is discouraged from capturing pigmentation-related appearance, and $T$ and $P$ are pushed towards being invariant to disease presentation.}
+    \caption{Through contrastive learning, $P$ captures the tone of healthy skin, $Dis$ is discouraged from capturing pigmentation-related appearance. $T$ and $P$ are pushed towards being invariant to disease presentation when disease is injected (Sec.~\ref{sec:injection})}
     \label{fig:disentangle}
 \end{figure}
 Both disentanglement objectives are trained with a supervised contrastive loss \citep{khosla_supervised_2020}:
@@ -220,7 +220,7 @@ with per-pixel weights $w=1-\sigma(G)$, normalized by $\sum w$,
 where $\sigma(G)$ is the predicted disease probability map
 (Sec.~\ref{sec:disease_residual}). This gives greater reconstruction
 supervision to pixels predicted as healthy and less to those
-predicted as diseased. If a patch is unlabeled, only overall reconstruction loss $\mathcal{R}(\hat{X}, X)$ is applied. A light tone regularizer minimizes the $L_1$ distance between
+predicted as diseased. If a patch is unlabeled, only overall reconstruction loss $\mathcal{R}(\hat{X}, X)$ is applied. A  tone regularization term minimizes the $L_1$ distance between
 the mean RGB of $B$ within the annotated lesion and that of $X$
 outside the lesion to encourage healthy skin coloration.
 
